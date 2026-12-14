@@ -1,0 +1,3402 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>လျှပ်စစ်ကမ္ဘာ | ElectroWorld - Electronics Store</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter + Padauk & Noto Sans Myanmar -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Padauk:wght@400;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Myanmar', 'Padauk', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Clean custom scrollbars & Myanmar typography line-height adjustments */
+    body {
+      font-family: 'Inter', 'Noto Sans Myanmar', 'Padauk', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .myanmar-leading {
+      line-height: 1.65;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-100 selection:text-blue-900">
+  <!-- App Root Container -->
+  <div id="app" class="flex-1 flex flex-col"></div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Modal Root Container -->
+  <div id="modal-root"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. INTERNATIONALIZATION (MYANMAR & ENGLISH DICTIONARY)
+      // =========================================================================
+      const I18N = {
+        my: {
+          searchPlaceholder: 'ပစ္စည်းအမည် ရှာဖွေရန်... (ဥပမာ - ထမင်းပေါင်းအိုး, AC)',
+          cart: 'ဈေးခြင်း',
+          sellerAdmin: 'ဆိုင်ရှင် Admin',
+          customerView: 'ဈေးဝယ်သူ မြင်ကွင်း',
+          categories: {
+            all: 'အားလုံး',
+            kitchen: 'မီးဖိုချောင်သုံး',
+            cooling: 'အအေးပေးစက်',
+            audio: 'အသံပိုင်းဆိုင်ရာ',
+            appliances: 'အိမ်သုံးလျှပ်စစ်',
+          },
+          codFilter: {
+            all: 'ငွေပေးချေမှု အားလုံး',
+            cod: 'COD ရနိုင်သည်',
+            nocod: 'COD မရပါ (ကြိုတင်ငွေလွှဲ)',
+          },
+          stock: {
+            in: 'ပစ္စည်းရှိသည်',
+            low: 'လက်ကျန်နည်း',
+            out: 'ပစ္စည်းပြတ်နေသည်',
+            left: 'ခု ကျန်',
+          },
+          codBadgeYes: 'COD ရနိုင်သည်',
+          codBadgeNo: 'COD မရပါ',
+          addToCart: 'ခြင်းထဲထည့်မည်',
+          outOfStockBtn: 'ပစ္စည်းပြတ်နေပါသည်',
+          showingItems: 'ပစ္စည်း စုစုပေါင်း',
+          itemsUnit: 'မျိုး ပြသထားသည်',
+          noProductsFound: 'ရှာဖွေမှုနှင့် ကိုက်ညီသော ပစ္စည်း မတွေ့ပါ။',
+          clearFilters: 'Filter များ ပြန်ဖျက်မည်',
+          yourCart: 'သင်၏ ဈေးခြင်းတောင်း',
+          emptyCart: 'ဈေးခြင်းထဲတွင် ပစ္စည်းမရှိသေးပါ။',
+          startShopping: 'ပစ္စည်းများ ကြည့်ရှုရန်',
+          subtotal: 'စုစုပေါင်း ကျသင့်ငွေ',
+          proceedCheckout: 'ငွေရှင်းရန် ဆက်သွားမည်',
+          checkoutTitle: 'အော်ဒါတင်ရန် & ငွေပေးချေမှု',
+          customerDetails: 'ဝယ်ယူသူ အချက်အလက်',
+          fullName: 'အမည် အပြည့်အစုံ',
+          fullNamePh: 'ဥပမာ - ဦးကျော်ဇင် / မအေးမြတ်',
+          phone: 'ဖုန်းနံပါတ်',
+          phonePh: '09-xxxxxxxxx',
+          address: 'ပို့ဆောင်ရမည့် လိပ်စာ (မြို့နယ် / ရပ်ကွက်)',
+          addressPh: 'ဥပမာ - အမှတ်(၁၂)၊ လှည်းတန်း၊ ကမာရွတ်မြို့နယ်၊ ရန်ကုန်',
+          paymentMethod: 'ငွေပေးချေမှု နည်းလမ်း ရွေးချယ်ပါ',
+          codOptionTitle: 'အိမ်အရောက် ငွေချေစနစ် (Cash on Delivery)',
+          codOptionDesc: 'ပစ္စည်းလက်ခံရရှိမှ ငွေသားဖြင့် ပေးချေနိုင်ပါသည်။',
+          codDisabledBannerTitle: 'ဤအော်ဒါအတွက် COD အသုံးပြု၍ မရပါ',
+          codDisabledBannerDesc: 'သင်၏ဈေးခြင်းထဲတွင် ကြိုတင်ငွေလွှဲရန် လိုအပ်သော (COD မရပါ) ပစ္စည်း ပါဝင်နေပါသည်။ ကျေးဇူးပြု၍ KBZPay သို့မဟုတ် WavePay ဖြင့် ပေးချေပေးပါ။',
+          nonCodItemsLabel: 'COD မရသော ပစ္စည်းများ:',
+          scanQrInstruction: 'အောက်ပါ QR Code ကို Scan ဖတ်၍ သို့မဟုတ် ဖုန်းနံပါတ်သို့ ငွေလွှဲပေးပါ',
+          accountName: 'အကောင့်အမည်',
+          accountPhone: 'ဖုန်းနံပါတ်',
+          transferAmount: 'လွှဲရမည့် ပမာဏ',
+          copyPhone: 'နံပါတ်ကူးမည်',
+          copied: 'ကူးယူပြီးပါပြီ',
+          uploadSlipTitle: 'ငွေလွှဲပြေစာ (Payment Slip / Screenshot) တင်ရန်',
+          uploadSlipHint: 'ငွေလွှဲပြီးကြောင်း Screenshot ပုံကို ရွေးချယ်တင်ပေးပါ (မဖြစ်မနေ လိုအပ်ပါသည်)',
+          chooseSlipBtn: 'Screenshot ပုံ ရွေးချယ်မည်',
+          changeSlipBtn: 'ပုံပြောင်းမည်',
+          removeSlipBtn: 'ဖယ်ရှားမည်',
+          slipRequiredWarn: 'ကျေးဇူးပြု၍ KBZPay / WavePay ငွေလွှဲပြေစာ (Screenshot) ပုံကို အရင်တင်ပေးပါ။',
+          fillCustomerWarn: 'ကျေးဇူးပြု၍ အမည်၊ ဖုန်းနံပါတ်နှင့် လိပ်စာ အပြည့်အစုံ ဖြည့်စွက်ပါ။',
+          placeOrderBtn: 'အော်ဒါ အတည်ပြု တင်မည်',
+          orderSuccessTitle: 'အော်ဒါတင်ခြင်း အောင်မြင်ပါသည်!',
+          orderSuccessMsg: 'ဝယ်ယူအားပေးမှုအတွက် အထူးကျေးဇူးတင်ပါသည်။ ဆိုင်မှ မကြာမီ ဆက်သွယ်ပေးပါမည်။',
+          orderIdLabel: 'အော်ဒါနံပါတ်',
+          continueShopping: 'ဆက်လက် ဈေးဝယ်မည်',
+          // Admin Tabs
+          adminTabs: {
+            products: 'ပစ္စည်းစာရင်း',
+            orders: 'အော်ဒါများ',
+            branding: 'ဆိုင် Logo & အမည်',
+            promoQr: 'ကြော်ငြာ & QR',
+          },
+          resetDefaultBtn: 'မူလဒေတာ ပြန်ထားမည်',
+          resetConfirmTitle: 'မူလဒေတာများ ပြန်လည်သတ်မှတ်မလား?',
+          resetConfirmDesc: 'သင်ပြင်ဆင်ထားသော ပစ္စည်းများ၊ အော်ဒါများနှင့် ဆိုင်ဆက်တင်များ အားလုံး မူလအတိုင်း ပြန်ဖြစ်သွားပါမည်။',
+          confirmYes: 'ဟုတ်ကဲ့၊ ပြန်ထားမည်',
+          cancel: 'မလုပ်တော့ပါ',
+          // Admin Products
+          addNewProduct: '+ ပစ္စည်းအသစ် ထည့်မည်',
+          editProduct: 'ပစ္စည်း အချက်အလက် ပြင်ဆင်ရန်',
+          prodNameMy: 'ပစ္စည်းအမည် (မြန်မာ)',
+          prodNameEn: 'ပစ္စည်းအမည် (English)',
+          prodCategory: 'အမျိုးအစား (Category)',
+          prodPrice: 'ဈေးနှုန်း (Ks)',
+          prodStock: 'လက်ကျန် အရေအတွက်',
+          prodCodAllowed: 'အိမ်အရောက်ငွေချေ (COD) ရနိုင်သည်',
+          prodDescMy: 'အသေးစိတ် ဖော်ပြချက် (မြန်မာ)',
+          prodDescEn: 'အသေးစိတ် ဖော်ပြချက် (English)',
+          prodImageUpload: 'ပစ္စည်းပုံ တင်ရန် (သို့မဟုတ် URL)',
+          saveProduct: 'သိမ်းဆည်းမည်',
+          deleteProduct: 'ဖျက်မည်',
+          // Admin Orders
+          ordersTitle: 'ဝင်ရောက်လာသော အော်ဒါများနှင့် ငွေလွှဲပြေစာများ',
+          noOrdersYet: 'အော်ဒါ မရှိသေးပါ။',
+          verifiedStatus: 'အတည်ပြုပြီး',
+          pendingStatus: 'စစ်ဆေးဆဲ',
+          toggleVerifyBtn: 'အတည်ပြုမှု ပြောင်းရန်',
+          viewSlipBtn: 'ပြေစာ အကြီးကြည့်ရန်',
+          noSlipAttached: 'COD အော်ဒါ (ပြေစာ မလိုပါ)',
+          // Admin Branding
+          shopBrandingTitle: 'ဆိုင် Logo နှင့် အမည် ပြင်ဆင်ရန်',
+          shopNameMyLabel: 'ဆိုင်အမည် (မြန်မာ)',
+          shopNameEnLabel: 'ဆိုင်အမည် (English)',
+          logoModeLabel: 'Logo ပုံစံ ရွေးချယ်ရန်',
+          builtInIconMode: 'Built-in Icon & အရောင်',
+          customImageMode: 'ကိုယ်ပိုင် Logo ပုံ တင်မည်',
+          uploadLogoBtn: 'Logo ပုံ ရွေးချယ်မည်',
+          selectIconLabel: 'Icon ရွေးချယ်ပါ',
+          selectThemeLabel: 'အရောင် Theme ရွေးချယ်ပါ',
+          liveHeaderPreview: 'Header တိုက်ရိုက် နမူနာမြင်ကွင်း',
+          saveBrandingBtn: 'ဆိုင်အချက်အလက် သိမ်းဆည်းမည်',
+          // Admin Promo & QR
+          promoManagerTitle: 'ကြော်ငြာဘုတ် (Promo Banner) ပြင်ဆင်ရန်',
+          addPromoSlide: '+ ကြော်ငြာအသစ် ထည့်မည်',
+          qrSettingsTitle: 'KBZPay & WavePay QR အကောင့် ဆက်တင်များ',
+          saveQrBtn: 'QR အချက်အလက် သိမ်းဆည်းမည်',
+          liveQrPreview: 'QR တိုက်ရိုက် နမူနာ',
+        },
+        en: {
+          searchPlaceholder: 'Search electronics... (e.g. Rice Cooker, AC, Speaker)',
+          cart: 'Cart',
+          sellerAdmin: 'Seller Admin',
+          customerView: 'Customer View',
+          categories: {
+            all: 'All',
+            kitchen: 'Kitchen',
+            cooling: 'Cooling / AC',
+            audio: 'Audio',
+            appliances: 'Home Appliances',
+          },
+          codFilter: {
+            all: 'All Payment Types',
+            cod: 'COD Available',
+            nocod: 'No COD (Prepaid Only)',
+          },
+          stock: {
+            in: 'In Stock',
+            low: 'Low Stock',
+            out: 'Out of Stock',
+            left: 'left',
+          },
+          codBadgeYes: 'COD Available',
+          codBadgeNo: 'No COD',
+          addToCart: 'Add to Cart',
+          outOfStockBtn: 'Out of Stock',
+          showingItems: 'Showing',
+          itemsUnit: 'products',
+          noProductsFound: 'No products match your search or filter.',
+          clearFilters: 'Reset Filters',
+          yourCart: 'Your Shopping Cart',
+          emptyCart: 'Your shopping cart is empty.',
+          startShopping: 'Browse Products',
+          subtotal: 'Subtotal',
+          proceedCheckout: 'Proceed to Checkout',
+          checkoutTitle: 'Checkout & Payment',
+          customerDetails: 'Customer & Delivery Details',
+          fullName: 'Full Name',
+          fullNamePh: 'e.g. U Kyaw Zin / Ma Aye Myat',
+          phone: 'Phone Number',
+          phonePh: '09-xxxxxxxxx',
+          address: 'Delivery Address (Township / Street)',
+          addressPh: 'e.g. No. 12, Hledan, Kamayut Township, Yangon',
+          paymentMethod: 'Select Payment Method',
+          codOptionTitle: 'Cash on Delivery (COD)',
+          codOptionDesc: 'Pay in cash when your order arrives at your doorstep.',
+          codDisabledBannerTitle: 'Cash on Delivery (COD) Unavailable for This Cart',
+          codDisabledBannerDesc: 'Your cart includes item(s) marked as Prepaid Only (No COD). Please complete payment via KBZPay or WavePay QR.',
+          nonCodItemsLabel: 'Non-COD item(s):',
+          scanQrInstruction: 'Scan the QR code below or transfer to the account number',
+          accountName: 'Account Name',
+          accountPhone: 'Phone Number',
+          transferAmount: 'Amount to Pay',
+          copyPhone: 'Copy Number',
+          copied: 'Copied!',
+          uploadSlipTitle: 'Upload Payment Slip (Transfer Screenshot)',
+          uploadSlipHint: 'Attach a screenshot of your transfer receipt (Required for QR payment)',
+          chooseSlipBtn: 'Choose Screenshot',
+          changeSlipBtn: 'Replace Slip',
+          removeSlipBtn: 'Remove',
+          slipRequiredWarn: 'Please upload your KBZPay / WavePay payment slip screenshot before submitting.',
+          fillCustomerWarn: 'Please fill in your name, phone number, and delivery address.',
+          placeOrderBtn: 'Confirm & Place Order',
+          orderSuccessTitle: 'Order Placed Successfully!',
+          orderSuccessMsg: 'Thank you for shopping with us! Our team will contact you shortly to confirm delivery.',
+          orderIdLabel: 'Order ID',
+          continueShopping: 'Continue Shopping',
+          // Admin Tabs
+          adminTabs: {
+            products: 'Products',
+            orders: 'Orders & Slips',
+            branding: 'Shop Logo & Name',
+            promoQr: 'Promo & QR',
+          },
+          resetDefaultBtn: 'Reset Default Data',
+          resetConfirmTitle: 'Reset All Data to Default?',
+          resetConfirmDesc: 'All custom products, orders, and store branding changes will be restored to initial demo defaults.',
+          confirmYes: 'Yes, Reset Data',
+          cancel: 'Cancel',
+          // Admin Products
+          addNewProduct: '+ Add New Product',
+          editProduct: 'Edit Product',
+          prodNameMy: 'Product Name (Myanmar)',
+          prodNameEn: 'Product Name (English)',
+          prodCategory: 'Category',
+          prodPrice: 'Price (Ks)',
+          prodStock: 'Stock Quantity',
+          prodCodAllowed: 'Allow Cash on Delivery (COD)',
+          prodDescMy: 'Short Description (Myanmar)',
+          prodDescEn: 'Short Description (English)',
+          prodImageUpload: 'Upload Product Image (or URL)',
+          saveProduct: 'Save Product',
+          deleteProduct: 'Delete',
+          // Admin Orders
+          ordersTitle: 'Incoming Customer Orders & Payment Slips',
+          noOrdersYet: 'No orders yet.',
+          verifiedStatus: 'Verified',
+          pendingStatus: 'Pending Review',
+          toggleVerifyBtn: 'Toggle Verified',
+          viewSlipBtn: 'Inspect Slip',
+          noSlipAttached: 'COD Order (No Slip Needed)',
+          // Admin Branding
+          shopBrandingTitle: 'Customize Shop Logo & Name',
+          shopNameMyLabel: 'Shop Name (Myanmar)',
+          shopNameEnLabel: 'Shop Name (English)',
+          logoModeLabel: 'Logo Type',
+          builtInIconMode: 'Built-in SVG Icon & Theme',
+          customImageMode: 'Upload Custom Logo Image',
+          uploadLogoBtn: 'Choose Logo Image',
+          selectIconLabel: 'Choose Icon',
+          selectThemeLabel: 'Choose Color Theme',
+          liveHeaderPreview: 'Live Header Preview',
+          saveBrandingBtn: 'Save Shop Branding',
+          // Admin Promo & QR
+          promoManagerTitle: 'Promotional Banner Slides',
+          addPromoSlide: '+ Add Promo Slide',
+          qrSettingsTitle: 'KBZPay & WavePay Account Settings',
+          saveQrBtn: 'Save QR Settings',
+          liveQrPreview: 'Live QR Preview',
+        },
+      };
+
+      // =========================================================================
+      // 2. BUILT-IN CRISP VECTOR SVG ILLUSTRATIONS (OFFLINE SAFE, ZERO BROKEN URLS)
+      // =========================================================================
+      const PRODUCT_ILLUSTRATIONS = {
+        riceCooker: `data:image/svg+xml;utf8,${encodeURIComponent(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220">
+            <defs>
+              <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#eff6ff"/>
+                <stop offset="100%" stop-color="#dbeafe"/>
+              </linearGradient>
+            </defs>
+            <rect width="320" height="220" fill="url(#bg1)"/>
+            <ellipse cx="160" cy="186" rx="75" ry="12" fill="#93c5fd" opacity="0.45"/>
+            <rect x="92" y="88" width="136" height="88" rx="22" fill="#ffffff" stroke="#2563eb" stroke-width="4"/>
+            <path d="M98 92 C98 58, 222 58, 222 92 Z" fill="#3b82f6"/>
+            <rect x="136" y="48" width="48" height="14" rx="7" fill="#1d4ed8"/>
+            <rect x="76" y="106" width="16" height="28" rx="6" fill="#1e40af"/>
+            <rect x="228" y="106" width="16" height="28" rx="6" fill="#1e40af"/>
+            <rect x="128" y="114" width="64" height="32" rx="8" fill="#0f172a"/>
+            <text x="160" y="135" font-family="monospace" font-size="15" font-weight="bold" fill="#38bdf8" text-anchor="middle">1.8L PRO</text>
+            <circle cx="145" cy="158" r="5" fill="#22c55e"/>
+            <circle cx="175" cy="158" r="5" fill="#f59e0b"/>
+          </svg>
+        `)}`,
+        airFryer: `data:image/svg+xml;utf8,${encodeURIComponent(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220">
+            <rect width="320" height="220" fill="#f0fdf4"/>
+            <ellipse cx="160" cy="188" rx="68" ry="11" fill="#86efac" opacity="0.5"/>
+            <rect x="104" y="42" width="112" height="138" rx="32" fill="#1e293b"/>
+            <rect x="114" y="54" width="92" height="44" rx="14" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+            <text x="160" y="81" font-family="monospace" font-size="16" font-weight="bold" fill="#4ade80" text-anchor="middle">200°C</text>
+            <path d="M112 114 H208 V164 C208 172 200 176 192 176 H128 C120 176 112 172 112 164 Z" fill="#334155"/>
+            <rect x="152" y="122" width="16" height="44" rx="8" fill="#94a3b8"/>
+          </svg>
+        `)}`,
+        inverterAc: `data:image/svg+xml;utf8,${encodeURIComponent(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220">
+            <rect width="320" height="220" fill="#ecfeff"/>
+            <rect x="44" y="54" width="232" height="72" rx="16" fill="#ffffff" stroke="#0891b2" stroke-width="3.5"/>
+            <line x1="58" y1="106" x2="262" y2="106" stroke="#06b6d4" stroke-width="4" stroke-linecap="round"/>
+            <rect x="218" y="68" width="38" height="20" rx="5" fill="#0f172a"/>
+            <text x="237" y="82" font-family="monospace" font-size="12" font-weight="bold" fill="#22d3ee" text-anchor="middle">24°C</text>
+            <path d="M95 140 Q105 162 90 182" fill="none" stroke="#06b6d4" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M140 140 Q150 162 135 182" fill="none" stroke="#06b6d4" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M185 140 Q195 162 180 182" fill="none" stroke="#06b6d4" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M230 140 Q240 162 225 182" fill="none" stroke="#06b6d4" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>
+        `)}`,
+        standFan: `data:image/svg+xml;utf8,${encodeURIComponent(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220">
+            <rect width="320" height="220" fill="#f0f9ff"/>
+            <ellipse cx="160" cy="192" rx="52" ry="10" fill="#1e3a8a"/>
+            <rect x="154" y="110" width="12" height="80" fill="#64748b"/>
+            <circle cx="160" cy="82" r="52" fill="#ffffff" stroke="#0284c7" stroke-width="4"/>
+            <circle cx="160" cy="82" r="40" fill="none" stroke="#bae6fd" stroke-width="2" stroke-dasharray="6 4"/>
+            <path d="M160 82 C142 52, 178 52, 160 82 Z" fill="#0284c7"/>
+            <path d="M160 82 C190 64, 190 100, 160 82 Z" fill="#0284c7"/>
+            <path d="M160 82 C178 112, 142 112, 160 82 Z" fill="#0284c7"/>
+            <path d="M160 82 C130 100, 130 64, 160 82 Z" fill="#0284c7"/>
+            <circle cx="160" cy="82" r="10" fill="#0f172a"/>
+          </svg>
+        `)}`,
+        partySpeaker: `data:image/svg+xml;utf8,${encodeURIComponent(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220">
+            <rect width="320" height="220" fill="#eef2ff"/>
+            <rect x="108" y="28" width="104" height="164" rx="18" fill="#1e1b4b" stroke="#4f46e5" stroke-width="3.5"/>
+            <circle cx="160" cy="74" r="24" fill="#312e81" stroke="#818cf8" stroke-width="3"/>
+            <circle cx="160" cy="74" r="9" fill="#c7d2fe"/>
+            <circle cx="160" cy="142" r="34" fill="#312e81" stroke="#38bdf8" stroke-width="4"/>
+            <circle cx="160" cy="142" r="14" fill="#4f46e5"/>
+          </svg>
+        `)}`,
+        earbuds: `data:image/svg+xml;utf8,${encodeURIComponent(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220">
+            <rect width="320" height="220" fill="#fdf4ff"/>
+            <rect x="102" y="72" width="116" height="96" rx="34" fill="#ffffff" stroke="#9333ea" stroke-width="3.5"/>
+            <line x1="102" y1="112" x2="218" y2="112" stroke="#e9d5ff" stroke-width="3"/>
+            <circle cx="138" cy="72" r="16" fill="#7e22ce"/>
+            <rect x="132" y="72" width="10" height="26" rx="5" fill="#7e22ce"/>
+            <circle cx="182" cy="72" r="16" fill="#7e22ce"/>
+            <rect x="178" y="72" width="10" height="26" rx="5" fill="#7e22ce"/>
+            <circle cx="160" cy="136" r="5" fill="#22c55e"/>
+          </svg>
+        `)}`,
+        washingMachine: `data:image/svg+xml;utf8,${encodeURIComponent(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220">
+            <rect width="320" height="220" fill="#f1f5f9"/>
+            <rect x="98" y="30" width="124" height="160" rx="14" fill="#ffffff" stroke="#475569" stroke-width="3.5"/>
+            <line x1="98" y1="64" x2="222" y2="64" stroke="#cbd5e1" stroke-width="3"/>
+            <circle cx="122" cy="47" r="7" fill="#3b82f6"/>
+            <rect x="172" y="40" width="34" height="14" rx="4" fill="#0f172a"/>
+            <circle cx="160" cy="124" r="40" fill="#e0f2fe" stroke="#334155" stroke-width="6"/>
+            <path d="M126 126 Q145 112 160 126 T194 126 V150 H126 Z" fill="#38bdf8" opacity="0.65"/>
+          </svg>
+        `)}`,
+        smartTv: `data:image/svg+xml;utf8,${encodeURIComponent(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220">
+            <rect width="320" height="220" fill="#fffbeb"/>
+            <rect x="52" y="42" width="216" height="122" rx="10" fill="#0f172a" stroke="#d97706" stroke-width="3.5"/>
+            <linearGradient id="tvGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#2563eb"/>
+              <stop offset="50%" stop-color="#7c3aed"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+            <rect x="60" y="50" width="200" height="106" rx="5" fill="url(#tvGrad)"/>
+            <text x="160" y="108" font-family="sans-serif" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">4K UHD</text>
+            <path d="M118 164 L104 186 M202 164 L216 186" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+        `)}`,
+        blender: `data:image/svg+xml;utf8,${encodeURIComponent(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220">
+            <rect width="320" height="220" fill="#fef2f2"/>
+            <path d="M124 44 H196 L186 128 H134 Z" fill="#ffffff" stroke="#e11d48" stroke-width="3.5"/>
+            <rect x="118" y="34" width="84" height="12" rx="5" fill="#be123c"/>
+            <path d="M134 90 Q160 82 186 90 L183 125 H137 Z" fill="#fda4af"/>
+            <rect x="126" y="128" width="68" height="56" rx="14" fill="#1e293b"/>
+            <circle cx="160" cy="156" r="11" fill="#f43f5e"/>
+          </svg>
+        `)}`,
+      };
+
+      // Sample generated payment slip receipt image for demo Verified Order
+      const SAMPLE_SLIP_IMAGE = `data:image/svg+xml;utf8,${encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 520" width="360" height="520">
+          <rect width="360" height="520" rx="20" fill="#f8fafc"/>
+          <rect x="20" y="20" width="320" height="480" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+          <rect x="20" y="20" width="320" height="84" rx="16" fill="#0052cc"/>
+          <text x="180" y="58" font-family="sans-serif" font-size="20" font-weight="bold" fill="#ffffff" text-anchor="middle">KBZPay Transfer Receipt</text>
+          <text x="180" y="84" font-family="sans-serif" font-size="13" fill="#dbeafe" text-anchor="middle">Transaction Successful ✓</text>
+          <circle cx="180" cy="145" r="24" fill="#dcfce7"/>
+          <text x="180" y="153" font-family="sans-serif" font-size="24" font-weight="bold" fill="#16a34a" text-anchor="middle">✓</text>
+          <text x="180" y="196" font-family="sans-serif" font-size="24" font-weight="bold" fill="#0f172a" text-anchor="middle">- 845,000 Ks</text>
+          <line x1="44" y1="220" x2="316" y2="220" stroke="#e2e8f0" stroke-dasharray="5 5"/>
+          <text x="48" y="255" font-family="sans-serif" font-size="13" fill="#64748b">Transfer To:</text>
+          <text x="312" y="255" font-family="sans-serif" font-size="13" font-weight="bold" fill="#0f172a" text-anchor="end">ElectroWorld Official</text>
+          <text x="48" y="290" font-family="sans-serif" font-size="13" fill="#64748b">Phone No:</text>
+          <text x="312" y="290" font-family="sans-serif" font-size="13" font-weight="bold" fill="#0f172a" text-anchor="end">09-795544332</text>
+          <text x="48" y="325" font-family="sans-serif" font-size="13" fill="#64748b">Transaction ID:</text>
+          <text x="312" y="325" font-family="monospace" font-size="13" font-weight="bold" fill="#0f172a" text-anchor="end">010029485712</text>
+          <text x="48" y="360" font-family="sans-serif" font-size="13" fill="#64748b">Note:</text>
+          <text x="312" y="360" font-family="sans-serif" font-size="13" font-weight="bold" fill="#0f172a" text-anchor="end">1HP Inverter AC Order</text>
+          <rect x="44" y="400" width="272" height="72" rx="10" fill="#eff6ff"/>
+          <text x="180" y="432" font-family="sans-serif" font-size="12" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Verified Digital Payment Slip</text>
+          <text x="180" y="452" font-family="sans-serif" font-size="11" fill="#3b82f6" text-anchor="middle">လျှပ်စစ်ကမ္ဘာ (ElectroWorld)</text>
+        </svg>
+      `)}`;
+
+      // =========================================================================
+      // 3. SHOP LOGO SVG ICONS & COLOR THEMES
+      // =========================================================================
+      const LOGO_ICONS = {
+        bolt: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 10V3L4 14h7v7l9-11h-7z"/>',
+        plug: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 3v4m6-4v4M7 7h10v4a5 5 0 01-5 5v5m0-5a5 5 0 01-5-5V7z"/>',
+        cpu: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>',
+        globe: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 0c2.5 2.8 4 6.3 4 10s-1.5 7.2-4 10m0-20c-2.5 2.8-4 6.3-4 10s1.5 7.2 4 10M2 12h20"/>',
+      };
+
+      const THEME_COLORS = {
+        blue: { name: 'Ocean Blue', bg: 'bg-blue-600', text: 'text-blue-600', soft: 'bg-blue-50', ring: 'ring-blue-500' },
+        emerald: { name: 'Emerald Green', bg: 'bg-emerald-600', text: 'text-emerald-600', soft: 'bg-emerald-50', ring: 'ring-emerald-500' },
+        indigo: { name: 'Royal Indigo', bg: 'bg-indigo-600', text: 'text-indigo-600', soft: 'bg-indigo-50', ring: 'ring-indigo-500' },
+        amber: { name: 'Solar Amber', bg: 'bg-amber-600', text: 'text-amber-600', soft: 'bg-amber-50', ring: 'ring-amber-500' },
+        rose: { name: 'Crimson Rose', bg: 'bg-rose-600', text: 'text-rose-600', soft: 'bg-rose-50', ring: 'ring-rose-500' },
+      };
+
+      // =========================================================================
+      // 4. DEFAULT INITIAL STORE STATE
+      // =========================================================================
+      const STORAGE_KEY = 'electroworld_mm_store_v1';
+
+      function getDefaultState() {
+        return {
+          lang: 'my', // 'my' | 'en'
+          viewMode: 'customer', // 'customer' | 'admin'
+          adminTab: 'products', // 'products' | 'orders' | 'branding' | 'promoQr'
+          branding: {
+            shopNameMy: 'လျှပ်စစ်ကမ္ဘာ',
+            shopNameEn: 'ElectroWorld',
+            logoMode: 'icon', // 'icon' | 'image'
+            iconKey: 'bolt',
+            themeColor: 'blue',
+            customLogoUrl: '',
+          },
+          paymentAccounts: {
+            kbz: {
+              name: 'U Kyaw Swar (ElectroWorld)',
+              phone: '09-795544332',
+            },
+            wave: {
+              name: 'ElectroWorld Digital Store',
+              phone: '09-978811220',
+            },
+          },
+          promos: [
+            {
+              id: 'promo-1',
+              badgeMy: 'အထူးလျှော့ဈေး',
+              badgeEn: 'SPECIAL OFFER',
+              titleMy: 'အိမ်သုံးလျှပ်စစ်ပစ္စည်းများ ၁၅% အထိ လျှော့ဈေး',
+              titleEn: 'Up to 15% OFF on Kitchen & Home Electronics',
+              subtitleMy: 'ရန်ကုန်နှင့် မန္တလေးမြို့တွင်း အိမ်အရောက်ငွေချေ (COD) ဖြင့် မှာယူနိုင်ပါပြီ။',
+              subtitleEn: 'Cash on Delivery (COD) available for eligible items in Yangon & Mandalay.',
+              gradient: 'from-blue-600 via-indigo-600 to-violet-700',
+            },
+            {
+              id: 'promo-2',
+              badgeMy: 'KBZPay & WavePay',
+              badgeEn: 'INSTANT QR PAY',
+              titleMy: 'QR ဖြင့် ငွေလွှဲဝယ်ယူသူတိုင်း ဦးစားပေး အမြန်ပို့ဆောင်ပေးသည်',
+              titleEn: 'Priority Same-Day Dispatch with KBZPay & WavePay QR',
+              subtitleMy: 'လေအေးပေးစက် (AC) နှင့် 4K TV ကြီးများအတွက် QR ဖြင့် လွယ်ကူစွာ ပေးချေပါ။',
+              subtitleEn: 'Fast & secure QR checkout for Air Conditioners, 4K Smart TVs & Audio Systems.',
+              gradient: 'from-emerald-600 via-teal-600 to-cyan-700',
+            },
+          ],
+          products: [
+            {
+              id: 'prod-1',
+              nameMy: '1.8L ဒစ်ဂျစ်တယ် ထမင်းပေါင်းအိုး',
+              nameEn: '1.8L Digital Smart Rice Cooker',
+              category: 'kitchen',
+              price: 95000,
+              stock: 14,
+              codAllowed: true,
+              descMy: 'Non-stick အတွင်းအိုး၊ အပူထိန်းစနစ်နှင့် Timer ပါဝင်သော မီးဖိုချောင်သုံး ထမင်းပေါင်းအိုး။',
+              descEn: 'Non-stick inner pot with keep-warm mode & programmable cooking timer.',
+              image: PRODUCT_ILLUSTRATIONS.riceCooker,
+            },
+            {
+              id: 'prod-2',
+              nameMy: '1HP အင်ဗာတာ လေအေးပေးစက် (Inverter AC)',
+              nameEn: '1HP Eco Inverter Split Air Conditioner',
+              category: 'cooling',
+              price: 845000,
+              stock: 4, // Low Stock (<=5)
+              codAllowed: false, // Prepaid QR Only
+              descMy: 'လျှပ်စစ်မီတာခ သက်သာစေသော Inverter နည်းပညာနှင့် အမြန်အေးစနစ်ပါဝင်သည်။ (ကြိုတင်ငွေလွှဲသီးသန့်)',
+              descEn: 'Energy-saving inverter compressor with rapid turbo cooling. Prepaid QR only.',
+              image: PRODUCT_ILLUSTRATIONS.inverterAc,
+            },
+            {
+              id: 'prod-3',
+              nameMy: '4.5L ဆီမပါ အကြော်စက် (Air Fryer Pro)',
+              nameEn: '4.5L Oil-Free Touch Air Fryer Pro',
+              category: 'kitchen',
+              price: 135000,
+              stock: 9,
+              codAllowed: true,
+              descMy: 'ကျန်းမာရေးနှင့် ညီညွတ်စွာ ဆီမပါဘဲ ကြော်လှော်နိုင်သော Touch Screen အကြော်စက်။',
+              descEn: '360° rapid air circulation with digital touch presets for healthy cooking.',
+              image: PRODUCT_ILLUSTRATIONS.airFryer,
+            },
+            {
+              id: 'prod-4',
+              nameMy: 'ဘလူးတုသ် ပါတီစပီကာ (Bluetooth Party Speaker)',
+              nameEn: '120W Bass Boost Bluetooth Party Speaker',
+              category: 'audio',
+              price: 265000,
+              stock: 7,
+              codAllowed: false, // Prepaid QR Only
+              descMy: 'ဘေ့စ်အသံ ပြင်းထန်ကောင်းမွန်ပြီး LED မီးရောင်စုံနှင့် Wireless Mic ပါဝင်သည်။',
+              descEn: 'Deep bass woofer, dynamic LED ring lights, and wireless karaoke mic included.',
+              image: PRODUCT_ILLUSTRATIONS.partySpeaker,
+            },
+            {
+              id: 'prod-5',
+              nameMy: '၁၆ လက်မ အဝေးထိန်း မတ်တပ်ပန်ကာ (Stand Fan)',
+              nameEn: '16-Inch Remote Control Stand Fan',
+              category: 'cooling',
+              price: 78000,
+              stock: 18,
+              codAllowed: true,
+              descMy: 'အသံတိတ် မော်တာ၊ လေတိုက်နှုန်း ၃ ဆင့်နှင့် Remote Control ပါဝင်သည်။',
+              descEn: 'Whisper-quiet copper motor with 3 wind speeds and wireless remote.',
+              image: PRODUCT_ILLUSTRATIONS.standFan,
+            },
+            {
+              id: 'prod-6',
+              nameMy: '7.5kg အလိုအလျောက် အဝတ်လျှော်စက်',
+              nameEn: '7.5kg Front-Load Smart Washing Machine',
+              category: 'appliances',
+              price: 690000,
+              stock: 0, // Out of Stock
+              codAllowed: false,
+              descMy: 'ရေချွေတာစနစ်နှင့် အဝတ်အထည် မပျက်စီးစေသော Gentle Wash ပါဝင်သည်။',
+              descEn: 'High-efficiency drum wash with quick 15-minute cycle and child lock.',
+              image: PRODUCT_ILLUSTRATIONS.washingMachine,
+            },
+            {
+              id: 'prod-7',
+              nameMy: 'ANC ကြိုးမဲ့ နားကြပ် (Wireless Earbuds)',
+              nameEn: 'Active Noise Cancelling Wireless Earbuds',
+              category: 'audio',
+              price: 68000,
+              stock: 22,
+              codAllowed: true,
+              descMy: 'ဆူညံသံ ဖျောက်ပေးသည့် ANC စနစ်နှင့် ဘက်ထရီ နာရီ ၃၀ အထိ အသုံးခံသည်။',
+              descEn: 'Crystal-clear calls, ANC noise reduction, and 30-hour charging case.',
+              image: PRODUCT_ILLUSTRATIONS.earbuds,
+            },
+            {
+              id: 'prod-8',
+              nameMy: '43" 4K Ultra HD စမတ်တီဗီ (Smart TV)',
+              nameEn: '43-Inch 4K Ultra HD Android Smart TV',
+              category: 'appliances',
+              price: 720000,
+              stock: 3, // Low Stock
+              codAllowed: false, // Prepaid QR Only
+              descMy: 'YouTube, Netflix ကြည့်ရှုနိုင်ပြီး ကြည်လင်ပြတ်သားသော 4K HDR မျက်နှာပြင်။',
+              descEn: 'Frameless 4K HDR display with built-in Wi-Fi, YouTube & Dolby Audio.',
+              image: PRODUCT_ILLUSTRATIONS.smartTv,
+            },
+            {
+              id: 'prod-9',
+              nameMy: '2-in-1 သစ်သီးဖျော်စက် (Heavy Duty Blender)',
+              nameEn: '2-in-1 Multi-Speed Smoothie Blender',
+              category: 'kitchen',
+              price: 58000,
+              stock: 11,
+              codAllowed: true,
+              descMy: 'သစ်သီးဖျော်ရည်နှင့် အစေ့အဆန် ကြိတ်စက်အိုး ၂ လုံးတွဲ ပါဝင်သည်။',
+              descEn: 'Stainless steel 6-leaf blades with dry grinder mill attachment.',
+              image: PRODUCT_ILLUSTRATIONS.blender,
+            },
+          ],
+          cart: [
+            { productId: 'prod-1', qty: 1 },
+          ],
+          orders: [
+            {
+              id: 'EW-2026-8841',
+              createdAt: '2026-12-14 10:15 AM',
+              customerName: 'ဒေါ်သီတာအေး (Daw Thida Aye)',
+              phone: '09-421098765',
+              address: 'အမှတ် ၄၅၊ ဗဟန်းမြို့နယ်၊ ရန်ကုန်',
+              items: [
+                {
+                  productId: 'prod-2',
+                  nameMy: '1HP အင်ဗာတာ လေအေးပေးစက် (Inverter AC)',
+                  nameEn: '1HP Eco Inverter Split Air Conditioner',
+                  price: 845000,
+                  qty: 1,
+                  codAllowed: false,
+                },
+              ],
+              total: 845000,
+              paymentMethod: 'KBZPay',
+              slipImage: SAMPLE_SLIP_IMAGE,
+              verified: true,
+            },
+            {
+              id: 'EW-2026-8842',
+              createdAt: '2026-12-14 01:40 PM',
+              customerName: 'ကိုမင်းခန့် (Ko Min Khant)',
+              phone: '09-785432109',
+              address: '၇၃ လမ်း၊ ချမ်းအေးသာစံမြို့နယ်၊ မန္တလေး',
+              items: [
+                {
+                  productId: 'prod-1',
+                  nameMy: '1.8L ဒစ်ဂျစ်တယ် ထမင်းပေါင်းအိုး',
+                  nameEn: '1.8L Digital Smart Rice Cooker',
+                  price: 95000,
+                  qty: 1,
+                  codAllowed: true,
+                },
+                {
+                  productId: 'prod-7',
+                  nameMy: 'ANC ကြိုးမဲ့ နားကြပ် (Wireless Earbuds)',
+                  nameEn: 'Active Noise Cancelling Wireless Earbuds',
+                  price: 68000,
+                  qty: 1,
+                  codAllowed: true,
+                },
+              ],
+              total: 163000,
+              paymentMethod: 'COD',
+              slipImage: '',
+              verified: false,
+            },
+          ],
+        };
+      }
+
+      // =========================================================================
+      // 5. STATE MANAGEMENT & PERSISTENCE (WITH QUOTA SAFETY)
+      // =========================================================================
+      let state = loadState();
+      let uiState = {
+        searchQuery: '',
+        selectedCategory: 'all',
+        codFilter: 'all', // 'all' | 'cod' | 'nocod'
+        promoIndex: 0,
+        cartOpen: false,
+        checkoutOpen: false,
+        checkoutForm: {
+          name: '',
+          phone: '',
+          address: '',
+          paymentMethod: 'COD', // 'COD' | 'KBZPay' | 'WavePay'
+          slipImage: '',
+        },
+        lastCompletedOrder: null,
+        editingProductId: null, // 'new' or product.id
+        inspectSlipOrderId: null,
+        resetModalOpen: false,
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return getDefaultState();
+          const parsed = JSON.parse(raw);
+          const def = getDefaultState();
+          return {
+            ...def,
+            ...parsed,
+            branding: { ...def.branding, ...(parsed.branding || {}) },
+            paymentAccounts: { ...def.paymentAccounts, ...(parsed.paymentAccounts || {}) },
+          };
+        } catch (err) {
+          console.warn('Failed to parse localStorage state, loading defaults:', err);
+          return getDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Storage quota exceeded:', err);
+          showToast(
+            state.lang === 'my'
+              ? 'Browser Storage ပြည့်နေပါသည်။ ပုံအရွယ်အစား လျှော့ချထားပါသည်။'
+              : 'Browser storage full. Consider removing old slips or resetting demo data.',
+            'error'
+          );
+        }
+      }
+
+      function t(key) {
+        const dict = I18N[state.lang] || I18N.my;
+        return dict[key] !== undefined ? dict[key] : key;
+      }
+
+      function formatMMK(amount) {
+        return Number(amount || 0).toLocaleString('en-US') + ' Ks';
+      }
+
+      // =========================================================================
+      // 6. IMAGE AUTO-RESIZE & COMPRESSION UTILITY (HTML5 CANVAS)
+      // =========================================================================
+      function compressImageFile(file, maxWidth = 640, maxHeight = 640, quality = 0.78) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type.startsWith('image/')) {
+            reject(new Error('Invalid image file'));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+              let width = img.width;
+              let height = img.height;
+              if (width > maxWidth || height > maxHeight) {
+                const ratio = Math.min(maxWidth / width, maxHeight / height);
+                width = Math.round(width * ratio);
+                height = Math.round(height * ratio);
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, width, height);
+              ctx.drawImage(img, 0, 0, width, height);
+              const dataUrl = canvas.toDataURL('image/jpeg', quality);
+              resolve(dataUrl);
+            };
+            img.onerror = () => reject(new Error('Image load error'));
+            img.src = e.target.result;
+          };
+          reader.onerror = () => reject(new Error('File read error'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // =========================================================================
+      // 7. DETERMINISTIC QR CODE SVG GENERATOR (KBZPAY & WAVEPAY)
+      // =========================================================================
+      function generateQrSvg(payloadText, accentColor = '#0052cc') {
+        // Creates a realistic, crisp 25x25 QR matrix with Finder Patterns + deterministic data modules
+        const size = 25;
+        const grid = Array.from({ length: size }, () => Array(size).fill(0));
+
+        // Place 7x7 finder patterns at top-left, top-right, bottom-left
+        const placeFinder = (r0, c0) => {
+          for (let r = 0; r < 7; r++) {
+            for (let c = 0; c < 7; c++) {
+              const isBorder = r === 0 || r === 6 || c === 0 || c === 6;
+              const isCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              grid[r0 + r][c0 + c] = isBorder || isCenter ? 1 : 0;
+            }
+          }
+        };
+        placeFinder(0, 0);
+        placeFinder(0, size - 7);
+        placeFinder(size - 7, 0);
+
+        // Timing patterns
+        for (let i = 8; i < size - 8; i++) {
+          grid[6][i] = i % 2 === 0 ? 1 : 0;
+          grid[i][6] = i % 2 === 0 ? 1 : 0;
+        }
+
+        // Deterministic hash stream from payloadText
+        let hash = 2166136261;
+        for (let i = 0; i < payloadText.length; i++) {
+          hash ^= payloadText.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+
+        const isReserved = (r, c) => {
+          if (r < 8 && c < 8) return true;
+          if (r < 8 && c >= size - 8) return true;
+          if (r >= size - 8 && c < 8) return true;
+          if (r === 6 || c === 6) return true;
+          return false;
+        };
+
+        let seed = Math.abs(hash) || 1234567;
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (!isReserved(r, c)) {
+              seed = (seed * 1664525 + 1013904223) % 4294967296;
+              grid[r][c] = (seed >>> 24) & 1;
+            }
+          }
+        }
+
+        let rects = '';
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (grid[r][c] === 1) {
+              rects += `<rect x="${c + 2}" y="${r + 2}" width="1" height="1" rx="0.2" fill="#0f172a"/>`;
+            }
+          }
+        }
+
+        const viewBoxSize = size + 4;
+        return `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${viewBoxSize} ${viewBoxSize}" class="w-44 h-44 mx-auto rounded-xl bg-white p-2 shadow-sm border border-slate-200">
+            <rect width="${viewBoxSize}" height="${viewBoxSize}" fill="#ffffff"/>
+            ${rects}
+            <rect x="${viewBoxSize / 2 - 2.6}" y="${viewBoxSize / 2 - 2.6}" width="5.2" height="5.2" rx="1.2" fill="${accentColor}"/>
+            <circle cx="${viewBoxSize / 2}" cy="${viewBoxSize / 2}" r="1.3" fill="#ffffff"/>
+          </svg>
+        `;
+      }
+
+      // =========================================================================
+      // 8. TOAST & CLIPBOARD HELPERS
+      // =========================================================================
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const toast = document.createElement('div');
+        const bgClass =
+          type === 'error'
+            ? 'bg-rose-600 text-white'
+            : type === 'warning'
+            ? 'bg-amber-600 text-white'
+            : 'bg-slate-900 text-white';
+        toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium animate-fade-up ${bgClass}`;
+        toast.innerHTML = `
+          <span class="shrink-0">${
+            type === 'error'
+              ? '⚠️'
+              : type === 'warning'
+              ? 'ℹ️'
+              : '✓'
+          }</span>
+          <span class="leading-snug">${escapeHtml(message)}</span>
+        `;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => toast.remove(), 260);
+        }, 2800);
+      }
+
+      function copyToClipboard(text) {
+        try {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+          showToast(`${t('copied')}: ${text}`, 'success');
+        } catch (err) {
+          showToast(text, 'info');
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // =========================================================================
+      // 9. CART & BUSINESS LOGIC HELPERS
+      // =========================================================================
+      function getCartDetails() {
+        const items = [];
+        let totalQty = 0;
+        let subtotal = 0;
+        const nonCodItems = [];
+
+        state.cart.forEach((entry) => {
+          const prod = state.products.find((p) => p.id === entry.productId);
+          if (!prod || prod.stock <= 0) return;
+          const validQty = Math.min(entry.qty, prod.stock);
+          const lineTotal = validQty * prod.price;
+          totalQty += validQty;
+          subtotal += lineTotal;
+          const itemObj = {
+            product: prod,
+            qty: validQty,
+            lineTotal,
+          };
+          items.push(itemObj);
+          if (!prod.codAllowed) {
+            nonCodItems.push(prod);
+          }
+        });
+
+        const isCodEligible = items.length > 0 && nonCodItems.length === 0;
+        return { items, totalQty, subtotal, nonCodItems, isCodEligible };
+      }
+
+      function addToCart(productId) {
+        const prod = state.products.find((p) => p.id === productId);
+        if (!prod || prod.stock <= 0) return;
+        const existing = state.cart.find((c) => c.productId === productId);
+        if (existing) {
+          if (existing.qty >= prod.stock) {
+            showToast(
+              state.lang === 'my'
+                ? 'လက်ကျန်အရေအတွက် ပြည့်နေပါပြီ'
+                : 'Maximum available stock reached in cart',
+              'warning'
+            );
+            return;
+          }
+          existing.qty += 1;
+        } else {
+          state.cart.push({ productId, qty: 1 });
+        }
+        saveState();
+        render();
+        const name = state.lang === 'my' ? prod.nameMy : prod.nameEn;
+        showToast(
+          state.lang === 'my'
+            ? `"${name}" ကို ဈေးခြင်းထဲ ထည့်ပြီးပါပြီ`
+            : `Added "${name}" to cart`,
+          'success'
+        );
+      }
+
+      function updateCartQty(productId, delta) {
+        const prod = state.products.find((p) => p.id === productId);
+        const idx = state.cart.findIndex((c) => c.productId === productId);
+        if (idx === -1) return;
+        const nextQty = state.cart[idx].qty + delta;
+        if (nextQty <= 0) {
+          state.cart.splice(idx, 1);
+        } else if (prod && nextQty <= prod.stock) {
+          state.cart[idx].qty = nextQty;
+        }
+        saveState();
+        render();
+      }
+
+      function removeCartItem(productId) {
+        state.cart = state.cart.filter((c) => c.productId !== productId);
+        saveState();
+        render();
+      }
+
+      function openCheckout() {
+        const cartInfo = getCartDetails();
+        if (cartInfo.items.length === 0) return;
+        // Enforce Smart COD Rule automatically when opening checkout
+        if (!cartInfo.isCodEligible && uiState.checkoutForm.paymentMethod === 'COD') {
+          uiState.checkoutForm.paymentMethod = 'KBZPay';
+        }
+        uiState.cartOpen = false;
+        uiState.checkoutOpen = true;
+        uiState.lastCompletedOrder = null;
+        render();
+      }
+
+      // =========================================================================
+      // 10. RENDERING: HEADER & BRANDING
+      // =========================================================================
+      function renderLogoBadge(branding, sizeClass = 'w-10 h-10') {
+        const theme = THEME_COLORS[branding.themeColor] || THEME_COLORS.blue;
+        if (branding.logoMode === 'image' && branding.customLogoUrl) {
+          return `
+            <img
+              src="${escapeHtml(branding.customLogoUrl)}"
+              alt="Shop Logo"
+              onerror="this.style.display='none'"
+              class="${sizeClass} rounded-xl object-cover border border-slate-200 shadow-sm shrink-0 bg-white"
+            />
+          `;
+        }
+        const iconSvg = LOGO_ICONS[branding.iconKey] || LOGO_ICONS.bolt;
+        return `
+          <div class="${sizeClass} ${theme.bg} text-white rounded-xl flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              ${iconSvg}
+            </svg>
+          </div>
+        `;
+      }
+
+      function renderHeader() {
+        const b = state.branding;
+        const theme = THEME_COLORS[b.themeColor] || THEME_COLORS.blue;
+        const cartInfo = getCartDetails();
+        const isAdmin = state.viewMode === 'admin';
+
+        return `
+          <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80 shadow-xs">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div class="flex items-center justify-between h-16 sm:h-18 gap-3">
+                <!-- Shop Brand Logo & Name -->
+                <button
+                  type="button"
+                  data-action="go-home"
+                  class="flex items-center gap-3 text-left group focus:outline-none shrink-0"
+                >
+                  ${renderLogoBadge(b, 'w-10 h-10 sm:w-11 sm:h-11')}
+                  <div class="leading-tight">
+                    <div class="font-bold text-base sm:text-lg text-slate-900 group-hover:${theme.text} transition-colors">
+                      ${escapeHtml(state.lang === 'my' ? b.shopNameMy : b.shopNameEn)}
+                    </div>
+                    <div class="text-xs font-medium text-slate-500">
+                      ${escapeHtml(state.lang === 'my' ? b.shopNameEn : b.shopNameMy)}
+                    </div>
+                  </div>
+                </button>
+
+                <!-- Desktop Search Bar (Customer View Only) -->
+                ${
+                  !isAdmin
+                    ? `
+                  <div class="hidden md:flex flex-1 max-w-md mx-4">
+                    <div class="relative w-full">
+                      <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"/>
+                      </svg>
+                      <input
+                        type="text"
+                        id="desktop-search-input"
+                        value="${escapeHtml(uiState.searchQuery)}"
+                        placeholder="${escapeHtml(t('searchPlaceholder'))}"
+                        class="w-full pl-10 pr-9 py-2 text-sm bg-slate-100/80 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 ${theme.ring} transition"
+                      />
+                      ${
+                        uiState.searchQuery
+                          ? `<button type="button" data-action="clear-search" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 text-xs">✕</button>`
+                          : ''
+                      }
+                    </div>
+                  </div>
+                `
+                    : `<div class="hidden md:flex flex-1 justify-center">
+                        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                          ${state.lang === 'my' ? 'ဆိုင်ရှင် စီမံခန့်ခွဲမှု စနစ် (Admin Mode)' : 'Store Owner Management Mode'}
+                        </span>
+                      </div>`
+                }
+
+                <!-- Right Header Controls -->
+                <div class="flex items-center gap-2 sm:gap-2.5">
+                  <!-- Language Switcher (မြန်မာ | EN) -->
+                  <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold" role="group" aria-label="Language Switcher">
+                    <button
+                      type="button"
+                      data-action="set-lang"
+                      data-lang="my"
+                      class="px-2.5 py-1.5 rounded-lg transition cursor-pointer ${
+                        state.lang === 'my'
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-500 hover:text-slate-800'
+                      }"
+                    >
+                      မြန်မာ
+                    </button>
+                    <button
+                      type="button"
+                      data-action="set-lang"
+                      data-lang="en"
+                      class="px-2.5 py-1.5 rounded-lg transition cursor-pointer ${
+                        state.lang === 'en'
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-500 hover:text-slate-800'
+                      }"
+                    >
+                      EN
+                    </button>
+                  </div>
+
+                  <!-- Cart Button (Customer View) -->
+                  ${
+                    !isAdmin
+                      ? `
+                    <button
+                      type="button"
+                      data-action="open-cart"
+                      class="relative inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs sm:text-sm font-semibold transition cursor-pointer"
+                    >
+                      <svg class="w-5 h-5 ${theme.text}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                      </svg>
+                      <span class="hidden sm:inline">${t('cart')}</span>
+                      <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold text-white ${theme.bg}">
+                        ${cartInfo.totalQty}
+                      </span>
+                    </button>
+                  `
+                      : ''
+                  }
+
+                  <!-- Customer View / Seller Admin Toggle Button -->
+                  <button
+                    type="button"
+                    data-action="toggle-view-mode"
+                    class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition shadow-xs cursor-pointer ${
+                      isAdmin
+                        ? 'bg-slate-900 text-white hover:bg-slate-800'
+                        : `${theme.bg} text-white hover:opacity-95`
+                    }"
+                  >
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      ${
+                        isAdmin
+                          ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>'
+                          : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>'
+                      }
+                    </svg>
+                    <span>${isAdmin ? t('customerView') : t('sellerAdmin')}</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Mobile Search Input (Customer View Only) -->
+              ${
+                !isAdmin
+                  ? `
+                <div class="pb-3 md:hidden">
+                  <div class="relative w-full">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"/>
+                    </svg>
+                    <input
+                      type="text"
+                      id="mobile-search-input"
+                      value="${escapeHtml(uiState.searchQuery)}"
+                      placeholder="${escapeHtml(t('searchPlaceholder'))}"
+                      class="w-full pl-10 pr-9 py-2 text-sm bg-slate-100 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 ${theme.ring}"
+                    />
+                    ${
+                      uiState.searchQuery
+                        ? `<button type="button" data-action="clear-search" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 p-1 text-xs">✕</button>`
+                        : ''
+                    }
+                  </div>
+                </div>
+              `
+                  : ''
+              }
+            </div>
+          </header>
+        `;
+      }
+
+      // =========================================================================
+      // 11. RENDERING: CUSTOMER STOREFRONT
+      // =========================================================================
+      function renderPromoSlider() {
+        const promos = state.promos;
+        if (!promos || promos.length === 0) return '';
+        const idx = uiState.promoIndex % promos.length;
+        const slide = promos[idx];
+        const isMy = state.lang === 'my';
+
+        return `
+          <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5">
+            <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r ${escapeHtml(
+              slide.gradient || 'from-blue-600 to-indigo-700'
+            )} text-white p-5 sm:p-8 shadow-md">
+              <div class="relative z-10 max-w-2xl">
+                <span class="inline-block px-3 py-1 rounded-full bg-white/20 backdrop-blur-xs text-xs font-bold tracking-wide mb-2.5">
+                  ${escapeHtml(isMy ? slide.badgeMy : slide.badgeEn)}
+                </span>
+                <h1 class="text-xl sm:text-3xl font-extrabold leading-snug mb-2">
+                  ${escapeHtml(isMy ? slide.titleMy : slide.titleEn)}
+                </h1>
+                <p class="text-sm sm:text-base text-white/90 leading-relaxed">
+                  ${escapeHtml(isMy ? slide.subtitleMy : slide.subtitleEn)}
+                </p>
+              </div>
+
+              <!-- Decorative Circles -->
+              <div class="hidden sm:block absolute -right-10 -bottom-14 w-56 h-56 rounded-full bg-white/10 pointer-events-none"></div>
+              <div class="hidden sm:block absolute right-24 -top-12 w-36 h-36 rounded-full bg-white/10 pointer-events-none"></div>
+
+              <!-- Slide Controls & Dots -->
+              ${
+                promos.length > 1
+                  ? `
+                <div class="mt-4 sm:mt-0 sm:absolute sm:bottom-5 sm:right-6 z-10 flex items-center justify-between sm:justify-end gap-3">
+                  <div class="flex items-center gap-1.5">
+                    ${promos
+                      .map(
+                        (_, i) => `
+                      <button
+                        type="button"
+                        data-action="promo-goto"
+                        data-index="${i}"
+                        aria-label="Slide ${i + 1}"
+                        class="h-2 rounded-full transition-all cursor-pointer ${
+                          i === idx ? 'w-6 bg-white' : 'w-2 bg-white/45 hover:bg-white/75'
+                        }"
+                      ></button>
+                    `
+                      )
+                      .join('')}
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-action="promo-prev"
+                      class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white transition cursor-pointer"
+                      aria-label="Previous Slide"
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      data-action="promo-next"
+                      class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white transition cursor-pointer"
+                      aria-label="Next Slide"
+                    >
+                      ›
+                    </button>
+                  </div>
+                </div>
+              `
+                  : ''
+              }
+            </div>
+          </section>
+        `;
+      }
+
+      function renderFilterBar() {
+        const theme = THEME_COLORS[state.branding.themeColor] || THEME_COLORS.blue;
+        const cats = I18N[state.lang].categories;
+        const codOpts = I18N[state.lang].codFilter;
+
+        return `
+          <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
+              <!-- Category Pill Tabs -->
+              <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                ${Object.entries(cats)
+                  .map(([key, label]) => {
+                    const active = uiState.selectedCategory === key;
+                    return `
+                      <button
+                        type="button"
+                        data-action="select-category"
+                        data-category="${key}"
+                        class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer ${
+                          active
+                            ? `${theme.bg} text-white shadow-xs`
+                            : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                        }"
+                      >
+                        ${escapeHtml(label)}
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+
+              <!-- COD vs. Non-COD Filter Pills -->
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                ${Object.entries(codOpts)
+                  .map(([key, label]) => {
+                    const active = uiState.codFilter === key;
+                    let activeStyle = 'bg-slate-900 text-white';
+                    if (active && key === 'cod') activeStyle = 'bg-emerald-600 text-white';
+                    if (active && key === 'nocod') activeStyle = 'bg-amber-600 text-white';
+                    return `
+                      <button
+                        type="button"
+                        data-action="select-cod-filter"
+                        data-cod="${key}"
+                        class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                          active
+                            ? `${activeStyle} shadow-xs`
+                            : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                        }"
+                      >
+                        ${key === 'cod' ? '✓ ' : key === 'nocod' ? '⚡ ' : ''}${escapeHtml(label)}
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      function renderProductGrid() {
+        const isMy = state.lang === 'my';
+        const theme = THEME_COLORS[state.branding.themeColor] || THEME_COLORS.blue;
+        const cats = I18N[state.lang].categories;
+        const q = uiState.searchQuery.trim().toLowerCase();
+
+        const filtered = state.products.filter((p) => {
+          if (uiState.selectedCategory !== 'all' && p.category !== uiState.selectedCategory) {
+            return false;
+          }
+          if (uiState.codFilter === 'cod' && !p.codAllowed) return false;
+          if (uiState.codFilter === 'nocod' && p.codAllowed) return false;
+          if (q) {
+            const hay = `${p.nameMy} ${p.nameEn} ${p.descMy} ${p.descEn}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        return `
+          <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex-1 w-full">
+            <div class="flex items-center justify-between mb-4">
+              <p class="text-xs sm:text-sm text-slate-500 font-medium">
+                ${t('showingItems')} <span class="font-bold text-slate-800">${filtered.length}</span> ${t('itemsUnit')}
+              </p>
+            </div>
+
+            ${
+              filtered.length === 0
+                ? `
+              <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+                <div class="text-4xl mb-3">🔍</div>
+                <p class="text-slate-600 font-medium mb-4">${t('noProductsFound')}</p>
+                <button
+                  type="button"
+                  data-action="reset-filters"
+                  class="px-4 py-2 rounded-xl ${theme.bg} text-white text-sm font-semibold hover:opacity-95 transition cursor-pointer"
+                >
+                  ${t('clearFilters')}
+                </button>
+              </div>
+            `
+                : `
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                ${filtered
+                  .map((prod) => {
+                    const isOut = prod.stock <= 0;
+                    const isLow = prod.stock > 0 && prod.stock <= 5;
+                    const stockBadge = isOut
+                      ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">${t('stock').out}</span>`
+                      : isLow
+                      ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">${t('stock').low} (${prod.stock} ${t('stock').left})</span>`
+                      : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">${t('stock').in} (${prod.stock})</span>`;
+
+                    const codBadge = prod.codAllowed
+                      ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">✓ ${t('codBadgeYes')}</span>`
+                      : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">QR Only • ${t('codBadgeNo')}</span>`;
+
+                    return `
+                      <article class="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col">
+                        <!-- Product Image Container -->
+                        <div class="relative aspect-[16/11] bg-slate-100 overflow-hidden">
+                          <img
+                            src="${escapeHtml(prod.image || PRODUCT_ILLUSTRATIONS.riceCooker)}"
+                            alt="${escapeHtml(isMy ? prod.nameMy : prod.nameEn)}"
+                            onerror="this.src='${PRODUCT_ILLUSTRATIONS.riceCooker}'"
+                            class="w-full h-full object-cover ${isOut ? 'opacity-60 grayscale' : ''}"
+                          />
+                          <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-white/90 backdrop-blur-xs text-[11px] font-semibold text-slate-700 shadow-2xs">
+                            ${escapeHtml(cats[prod.category] || prod.category)}
+                          </span>
+                        </div>
+
+                        <!-- Card Content -->
+                        <div class="p-4 flex-1 flex flex-col">
+                          <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                            ${stockBadge}
+                            ${codBadge}
+                          </div>
+
+                          <h2 class="font-bold text-slate-900 text-base leading-snug mb-1">
+                            ${escapeHtml(isMy ? prod.nameMy : prod.nameEn)}
+                          </h2>
+                          <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-4 flex-1">
+                            ${escapeHtml(isMy ? prod.descMy : prod.descEn)}
+                          </p>
+
+                          <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                            <div>
+                              <div class="text-base sm:text-lg font-extrabold text-slate-900">
+                                ${formatMMK(prod.price)}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              data-action="add-to-cart"
+                              data-id="${prod.id}"
+                              ${isOut ? 'disabled' : ''}
+                              class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                                isOut
+                                  ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                                  : `${theme.bg} text-white hover:opacity-95 active:scale-[0.98] shadow-2xs cursor-pointer`
+                              }"
+                            >
+                              ${
+                                isOut
+                                  ? t('outOfStockBtn')
+                                  : `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg><span>${t('addToCart')}</span>`
+                              }
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            `
+            }
+          </main>
+        `;
+      }
+
+      // =========================================================================
+      // 12. RENDERING: SELLER ADMIN DASHBOARD (4 TABS)
+      // =========================================================================
+      function renderAdminDashboard() {
+        const tabs = I18N[state.lang].adminTabs;
+        const theme = THEME_COLORS[state.branding.themeColor] || THEME_COLORS.blue;
+
+        return `
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+            <!-- Top Admin Bar with Tab Navigation & Reset Default Button -->
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+              <div class="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200 overflow-x-auto no-scrollbar shadow-2xs">
+                ${Object.entries(tabs)
+                  .map(([key, label]) => {
+                    const active = state.adminTab === key;
+                    const badge =
+                      key === 'orders'
+                        ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] rounded-full ${
+                            active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                          }">${state.orders.length}</span>`
+                        : '';
+                    return `
+                      <button
+                        type="button"
+                        data-action="admin-tab"
+                        data-tab="${key}"
+                        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center cursor-pointer ${
+                          active ? `${theme.bg} text-white shadow-xs` : 'text-slate-600 hover:bg-slate-50'
+                        }"
+                      >
+                        ${escapeHtml(label)}${badge}
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+
+              <button
+                type="button"
+                data-action="open-reset-modal"
+                class="self-start md:self-auto px-3.5 py-2 rounded-xl bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition cursor-pointer"
+              >
+                ↺ ${t('resetDefaultBtn')}
+              </button>
+            </div>
+
+            <!-- Active Tab Body -->
+            ${
+              state.adminTab === 'products'
+                ? renderAdminProductsTab()
+                : state.adminTab === 'orders'
+                ? renderAdminOrdersTab()
+                : state.adminTab === 'branding'
+                ? renderAdminBrandingTab()
+                : renderAdminPromoQrTab()
+            }
+          </div>
+        `;
+      }
+
+      // Tab 1: Products Management
+      function renderAdminProductsTab() {
+        const isMy = state.lang === 'my';
+        const theme = THEME_COLORS[state.branding.themeColor] || THEME_COLORS.blue;
+        const cats = I18N[state.lang].categories;
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+            <div class="p-4 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900">${I18N[state.lang].adminTabs.products} (${state.products.length})</h2>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  ${
+                    isMy
+                      ? 'လက်ကျန်အရေအတွက် (+ / -) နှင့် COD ခွင့်ပြုချက်များကို တစ်ချက်နှိပ်ရုံဖြင့် ပြင်ဆင်နိုင်ပါသည်။'
+                      : 'Quickly adjust stock quantities (+/-), toggle COD eligibility, or add/edit products.'
+                  }
+                </p>
+              </div>
+              <button
+                type="button"
+                data-action="open-product-modal"
+                data-id="new"
+                class="px-4 py-2.5 rounded-xl ${theme.bg} text-white text-xs sm:text-sm font-bold hover:opacity-95 transition shadow-xs cursor-pointer self-start sm:self-auto"
+              >
+                ${t('addNewProduct')}
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-4">${isMy ? 'ပစ္စည်း' : 'Product'}</th>
+                    <th class="py-3 px-4">${isMy ? 'အမျိုးအစား' : 'Category'}</th>
+                    <th class="py-3 px-4">${isMy ? 'ဈေးနှုန်း' : 'Price'}</th>
+                    <th class="py-3 px-4">${isMy ? 'လက်ကျန် (Stock)' : 'Stock'}</th>
+                    <th class="py-3 px-4">COD</th>
+                    <th class="py-3 px-4 text-right">${isMy ? 'လုပ်ဆောင်ချက်' : 'Actions'}</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${state.products
+                    .map((p) => {
+                      const stockColor =
+                        p.stock <= 0
+                          ? 'text-rose-600 bg-rose-50'
+                          : p.stock <= 5
+                          ? 'text-amber-700 bg-amber-50'
+                          : 'text-emerald-700 bg-emerald-50';
+                      return `
+                        <tr class="hover:bg-slate-50/70 transition">
+                          <td class="py-3 px-4">
+                            <div class="flex items-center gap-3 min-w-[200px]">
+                              <img
+                                src="${escapeHtml(p.image || PRODUCT_ILLUSTRATIONS.riceCooker)}"
+                                alt=""
+                                onerror="this.src='${PRODUCT_ILLUSTRATIONS.riceCooker}'"
+                                class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0 bg-slate-100"
+                              />
+                              <div>
+                                <div class="font-bold text-slate-900 leading-snug">${escapeHtml(
+                                  isMy ? p.nameMy : p.nameEn
+                                )}</div>
+                                <div class="text-xs text-slate-400">${escapeHtml(
+                                  isMy ? p.nameEn : p.nameMy
+                                )}</div>
+                              </div>
+                            </div>
+                          </td>
+                          <td class="py-3 px-4 whitespace-nowrap">
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
+                              ${escapeHtml(cats[p.category] || p.category)}
+                            </span>
+                          </td>
+                          <td class="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
+                            ${formatMMK(p.price)}
+                          </td>
+                          <td class="py-3 px-4 whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                data-action="admin-stock-delta"
+                                data-id="${p.id}"
+                                data-delta="-1"
+                                class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 flex items-center justify-center cursor-pointer"
+                              >
+                                −
+                              </button>
+                              <span class="min-w-[38px] text-center px-2 py-0.5 rounded-lg text-xs font-bold ${stockColor}">
+                                ${p.stock}
+                              </span>
+                              <button
+                                type="button"
+                                data-action="admin-stock-delta"
+                                data-id="${p.id}"
+                                data-delta="1"
+                                class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 flex items-center justify-center cursor-pointer"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </td>
+                          <td class="py-3 px-4 whitespace-nowrap">
+                            <button
+                              type="button"
+                              data-action="admin-toggle-cod"
+                              data-id="${p.id}"
+                              class="px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
+                                p.codAllowed
+                                  ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                                  : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
+                              }"
+                            >
+                              ${p.codAllowed ? `✓ ${t('codBadgeYes')}` : `✕ ${t('codBadgeNo')}`}
+                            </button>
+                          </td>
+                          <td class="py-3 px-4 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                data-action="open-product-modal"
+                                data-id="${p.id}"
+                                class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                              >
+                                ${isMy ? 'ပြင်မည်' : 'Edit'}
+                              </button>
+                              <button
+                                type="button"
+                                data-action="admin-delete-product"
+                                data-id="${p.id}"
+                                class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold cursor-pointer"
+                              >
+                                ${t('deleteProduct')}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      `;
+                    })
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      // Tab 2: Orders & Payment Slips
+      function renderAdminOrdersTab() {
+        const isMy = state.lang === 'my';
+
+        return `
+          <div class="space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-2xs">
+              <h2 class="text-lg font-bold text-slate-900 mb-1">${t('ordersTitle')}</h2>
+              <p class="text-xs text-slate-500">
+                ${
+                  isMy
+                    ? 'KBZPay / WavePay ငွေလွှဲပြေစာ Screenshot များကို စစ်ဆေးပြီး "အတည်ပြုပြီး" အဖြစ် ပြောင်းလဲနိုင်ပါသည်။'
+                    : 'Inspect uploaded KBZPay/WavePay transfer slips and toggle order verification status.'
+                }
+              </p>
+            </div>
+
+            ${
+              state.orders.length === 0
+                ? `<div class="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500">${t('noOrdersYet')}</div>`
+                : `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${state.orders
+                  .map((ord) => {
+                    const isPrepaid = ord.paymentMethod !== 'COD';
+                    return `
+                      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between gap-4">
+                        <div>
+                          <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                            <div>
+                              <div class="flex items-center gap-2">
+                                <span class="font-mono font-bold text-sm text-slate-900">${escapeHtml(ord.id)}</span>
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                                  ord.paymentMethod === 'KBZPay'
+                                    ? 'bg-blue-100 text-blue-800'
+                                    : ord.paymentMethod === 'WavePay'
+                                    ? 'bg-amber-100 text-amber-800'
+                                    : 'bg-slate-100 text-slate-700'
+                                }">
+                                  ${escapeHtml(ord.paymentMethod)}
+                                </span>
+                              </div>
+                              <div class="text-xs text-slate-400 mt-0.5">${escapeHtml(ord.createdAt)}</div>
+                            </div>
+
+                            <span class="px-3 py-1 rounded-full text-xs font-bold ${
+                              ord.verified
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }">
+                              ${ord.verified ? `✓ ${t('verifiedStatus')}` : `⏳ ${t('pendingStatus')}`}
+                            </span>
+                          </div>
+
+                          <!-- Customer Info -->
+                          <div class="py-3 text-xs sm:text-sm space-y-1 text-slate-700">
+                            <div><span class="font-semibold text-slate-900">${escapeHtml(ord.customerName)}</span> • ${escapeHtml(ord.phone)}</div>
+                            <div class="text-slate-500">${escapeHtml(ord.address)}</div>
+                          </div>
+
+                          <!-- Items Ordered -->
+                          <div class="bg-slate-50 rounded-xl p-3 space-y-1.5 text-xs">
+                            ${ord.items
+                              .map(
+                                (it) => `
+                              <div class="flex justify-between gap-2">
+                                <span class="text-slate-700">${escapeHtml(
+                                  isMy ? it.nameMy : it.nameEn
+                                )} × <strong>${it.qty}</strong></span>
+                                <span class="font-semibold text-slate-900 shrink-0">${formatMMK(
+                                  it.price * it.qty
+                                )}</span>
+                              </div>
+                            `
+                              )
+                              .join('')}
+                            <div class="pt-2 border-t border-slate-200 flex justify-between font-bold text-sm text-slate-900">
+                              <span>${t('subtotal')}</span>
+                              <span>${formatMMK(ord.total)}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- Payment Slip Preview & Verification Actions -->
+                        <div class="pt-2 flex items-center justify-between gap-3">
+                          ${
+                            isPrepaid && ord.slipImage
+                              ? `
+                            <button
+                              type="button"
+                              data-action="inspect-slip"
+                              data-id="${ord.id}"
+                              class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition cursor-pointer"
+                            >
+                              <img src="${escapeHtml(ord.slipImage)}" alt="Slip" class="w-7 h-7 rounded object-cover border border-blue-200" />
+                              <span>${t('viewSlipBtn')}</span>
+                            </button>
+                          `
+                              : `<span class="text-xs text-slate-400 italic">${t('noSlipAttached')}</span>`
+                          }
+
+                          <button
+                            type="button"
+                            data-action="toggle-order-verified"
+                            data-id="${ord.id}"
+                            class="px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                              ord.verified
+                                ? 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                                : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-2xs'
+                            }"
+                          >
+                            ${ord.verified ? (isMy ? 'ပြန်လည်စစ်ဆေးမည်' : 'Mark Pending') : `✓ ${t('verifiedStatus')}`}
+                          </button>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            `
+            }
+          </div>
+        `;
+      }
+
+      // Tab 3: Shop Logo & Name Customization
+      function renderAdminBrandingTab() {
+        const b = state.branding;
+        const theme = THEME_COLORS[b.themeColor] || THEME_COLORS.blue;
+        const isMy = state.lang === 'my';
+
+        return `
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form id="branding-form" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-5">
+              <h2 class="text-lg font-bold text-slate-900">${t('shopBrandingTitle')}</h2>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">${t('shopNameMyLabel')}</label>
+                  <input
+                    type="text"
+                    name="shopNameMy"
+                    value="${escapeHtml(b.shopNameMy)}"
+                    required
+                    class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 ${theme.ring}"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">${t('shopNameEnLabel')}</label>
+                  <input
+                    type="text"
+                    name="shopNameEn"
+                    value="${escapeHtml(b.shopNameEn)}"
+                    required
+                    class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 ${theme.ring}"
+                  />
+                </div>
+              </div>
+
+              <!-- Logo Mode Switch -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-2">${t('logoModeLabel')}</label>
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    data-action="branding-logo-mode"
+                    data-mode="icon"
+                    class="px-4 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                      b.logoMode === 'icon'
+                        ? `${theme.bg} text-white border-transparent`
+                        : 'bg-white text-slate-700 border-slate-200'
+                    }"
+                  >
+                    ${t('builtInIconMode')}
+                  </button>
+                  <button
+                    type="button"
+                    data-action="branding-logo-mode"
+                    data-mode="image"
+                    class="px-4 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                      b.logoMode === 'image'
+                        ? `${theme.bg} text-white border-transparent`
+                        : 'bg-white text-slate-700 border-slate-200'
+                    }"
+                  >
+                    ${t('customImageMode')}
+                  </button>
+                </div>
+              </div>
+
+              ${
+                b.logoMode === 'image'
+                  ? `
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                  <label class="inline-flex items-center gap-2 px-4 py-2 rounded-xl ${theme.bg} text-white text-xs font-bold cursor-pointer hover:opacity-95">
+                    <span>📷 ${t('uploadLogoBtn')}</span>
+                    <input type="file" id="branding-logo-file" accept="image/*" class="hidden" />
+                  </label>
+                  <p class="text-xs text-slate-500">
+                    ${isMy ? 'ပုံကို အလိုအလျောက် အရွယ်အစား ချိန်ညှိပေးပါမည် (Auto-resized)။' : 'Uploaded logo is automatically resized and optimized.'}
+                  </p>
+                </div>
+              `
+                  : `
+                <!-- Built-in Icon Picker -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-2">${t('selectIconLabel')}</label>
+                  <div class="flex items-center gap-3">
+                    ${Object.entries(LOGO_ICONS)
+                      .map(
+                        ([key, svgPath]) => `
+                      <button
+                        type="button"
+                        data-action="branding-icon"
+                        data-icon="${key}"
+                        class="w-12 h-12 rounded-xl flex items-center justify-center border-2 transition cursor-pointer ${
+                          b.iconKey === key
+                            ? `${theme.bg} text-white border-slate-900`
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }"
+                      >
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">${svgPath}</svg>
+                      </button>
+                    `
+                      )
+                      .join('')}
+                  </div>
+                </div>
+              `
+              }
+
+              <!-- Theme Color Picker -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-2">${t('selectThemeLabel')}</label>
+                <div class="flex flex-wrap items-center gap-3">
+                  ${Object.entries(THEME_COLORS)
+                    .map(
+                      ([key, info]) => `
+                    <button
+                      type="button"
+                      data-action="branding-color"
+                      data-color="${key}"
+                      class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                        b.themeColor === key
+                          ? 'border-slate-900 bg-slate-900 text-white'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      }"
+                    >
+                      <span class="w-3.5 h-3.5 rounded-full ${info.bg}"></span>
+                      <span>${info.name}</span>
+                    </button>
+                  `
+                    )
+                    .join('')}
+                </div>
+              </div>
+
+              <div class="pt-2">
+                <button
+                  type="submit"
+                  class="px-5 py-2.5 rounded-xl ${theme.bg} text-white text-sm font-bold hover:opacity-95 transition shadow-xs cursor-pointer"
+                >
+                  ✓ ${t('saveBrandingBtn')}
+                </button>
+              </div>
+            </form>
+
+            <!-- Live Header Preview Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 mb-4">${t('liveHeaderPreview')}</h3>
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-3">
+                  ${renderLogoBadge(b, 'w-12 h-12')}
+                  <div>
+                    <div class="font-bold text-base text-slate-900">${escapeHtml(b.shopNameMy)}</div>
+                    <div class="text-xs font-medium text-slate-500">${escapeHtml(b.shopNameEn)}</div>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-6 p-3.5 rounded-xl ${theme.soft} ${theme.text} text-xs font-medium leading-relaxed">
+                ${
+                  isMy
+                    ? 'ဆိုင်အမည်နှင့် Logo ပြောင်းလဲမှုများသည် ဈေးဝယ်သူမြင်ကွင်း Header နှင့် QR ငွေလွှဲမျက်နှာပြင်တွင် ချက်ချင်း ပြောင်းလဲသွားပါမည်။'
+                    : 'Branding updates apply immediately across the storefront header and QR checkout.'
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Tab 4: Promo Banners & QR Settings
+      function renderAdminPromoQrTab() {
+        const isMy = state.lang === 'my';
+        const theme = THEME_COLORS[state.branding.themeColor] || THEME_COLORS.blue;
+        const kbz = state.paymentAccounts.kbz;
+        const wave = state.paymentAccounts.wave;
+
+        return `
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Promo Banner Slides Editor -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-lg font-bold text-slate-900">${t('promoManagerTitle')}</h2>
+                <button
+                  type="button"
+                  data-action="add-promo-slide"
+                  class="px-3 py-1.5 rounded-xl ${theme.bg} text-white text-xs font-bold hover:opacity-95 cursor-pointer"
+                >
+                  ${t('addPromoSlide')}
+                </button>
+              </div>
+
+              <div class="space-y-4">
+                ${state.promos
+                  .map(
+                    (slide, idx) => `
+                  <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-slate-500">Slide #${idx + 1}</span>
+                      ${
+                        state.promos.length > 1
+                          ? `<button type="button" data-action="delete-promo-slide" data-index="${idx}" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">${t('deleteProduct')}</button>`
+                          : ''
+                      }
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <input
+                        type="text"
+                        data-promo-field="badgeMy"
+                        data-index="${idx}"
+                        value="${escapeHtml(slide.badgeMy)}"
+                        placeholder="Badge (MY)"
+                        class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                      <input
+                        type="text"
+                        data-promo-field="badgeEn"
+                        data-index="${idx}"
+                        value="${escapeHtml(slide.badgeEn)}"
+                        placeholder="Badge (EN)"
+                        class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                      <input
+                        type="text"
+                        data-promo-field="titleMy"
+                        data-index="${idx}"
+                        value="${escapeHtml(slide.titleMy)}"
+                        placeholder="Title (MY)"
+                        class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                      <input
+                        type="text"
+                        data-promo-field="titleEn"
+                        data-index="${idx}"
+                        value="${escapeHtml(slide.titleEn)}"
+                        placeholder="Title (EN)"
+                        class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                      <input
+                        type="text"
+                        data-promo-field="subtitleMy"
+                        data-index="${idx}"
+                        value="${escapeHtml(slide.subtitleMy)}"
+                        placeholder="Subtitle (MY)"
+                        class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                      <input
+                        type="text"
+                        data-promo-field="subtitleEn"
+                        data-index="${idx}"
+                        value="${escapeHtml(slide.subtitleEn)}"
+                        placeholder="Subtitle (EN)"
+                        class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <!-- KBZPay & WavePay QR Settings + Live Preview -->
+            <form id="qr-settings-form" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-5">
+              <h2 class="text-lg font-bold text-slate-900">${t('qrSettingsTitle')}</h2>
+
+              <!-- KBZPay Inputs -->
+              <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-3">
+                <div class="flex items-center gap-2 font-bold text-sm text-blue-900">
+                  <span class="px-2 py-0.5 rounded bg-blue-600 text-white text-xs">KBZPay</span>
+                  <span>Account Details</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">${t('accountName')}</label>
+                    <input
+                      type="text"
+                      name="kbzName"
+                      value="${escapeHtml(kbz.name)}"
+                      required
+                      class="w-full px-3 py-2 text-xs bg-white border border-blue-200 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">${t('accountPhone')}</label>
+                    <input
+                      type="text"
+                      name="kbzPhone"
+                      value="${escapeHtml(kbz.phone)}"
+                      required
+                      class="w-full px-3 py-2 text-xs bg-white border border-blue-200 rounded-lg"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <!-- WavePay Inputs -->
+              <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-3">
+                <div class="flex items-center gap-2 font-bold text-sm text-amber-900">
+                  <span class="px-2 py-0.5 rounded bg-amber-500 text-slate-900 text-xs">WavePay</span>
+                  <span>Account Details</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">${t('accountName')}</label>
+                    <input
+                      type="text"
+                      name="waveName"
+                      value="${escapeHtml(wave.name)}"
+                      required
+                      class="w-full px-3 py-2 text-xs bg-white border border-amber-200 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">${t('accountPhone')}</label>
+                    <input
+                      type="text"
+                      name="wavePhone"
+                      value="${escapeHtml(wave.phone)}"
+                      required
+                      class="w-full px-3 py-2 text-xs bg-white border border-amber-200 rounded-lg"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Dual QR Preview -->
+              <div>
+                <div class="text-xs font-bold text-slate-700 mb-2">${t('liveQrPreview')}</div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+                    <div class="text-xs font-bold text-blue-700 mb-1.5">KBZPay QR</div>
+                    ${generateQrSvg(`KBZPAY|${kbz.phone}|${kbz.name}`, '#0052cc')}
+                    <div class="text-[11px] font-semibold text-slate-700 mt-1.5 truncate">${escapeHtml(kbz.phone)}</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+                    <div class="text-xs font-bold text-amber-700 mb-1.5">WavePay QR</div>
+                    ${generateQrSvg(`WAVEPAY|${wave.phone}|${wave.name}`, '#d97706')}
+                    <div class="text-[11px] font-semibold text-slate-700 mt-1.5 truncate">${escapeHtml(wave.phone)}</div>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                class="px-5 py-2.5 rounded-xl ${theme.bg} text-white text-sm font-bold hover:opacity-95 transition shadow-xs cursor-pointer"
+              >
+                ✓ ${t('saveQrBtn')}
+              </button>
+            </form>
+          </div>
+        `;
+      }
+
+      // =========================================================================
+      // 13. RENDERING: MODALS & DRAWERS (CART, CHECKOUT, PRODUCT EDIT, SLIP ZOOM)
+      // =========================================================================
+      function renderModals() {
+        const parts = [];
+        if (uiState.cartOpen) parts.push(renderCartDrawer());
+        if (uiState.checkoutOpen) parts.push(renderCheckoutModal());
+        if (uiState.editingProductId) parts.push(renderProductEditorModal());
+        if (uiState.inspectSlipOrderId) parts.push(renderSlipInspectModal());
+        if (uiState.resetModalOpen) parts.push(renderResetConfirmModal());
+        return parts.join('');
+      }
+
+      function renderCartDrawer() {
+        const isMy = state.lang === 'my';
+        const theme = THEME_COLORS[state.branding.themeColor] || THEME_COLORS.blue;
+        const cartInfo = getCartDetails();
+
+        return `
+          <div class="fixed inset-0 z-40 flex justify-end bg-slate-900/50 backdrop-blur-2xs">
+            <div class="w-full max-w-md bg-white h-full shadow-2xl flex flex-col animate-fade-up">
+              <!-- Drawer Header -->
+              <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between">
+                <h2 class="text-lg font-bold text-slate-900">${t('yourCart')} (${cartInfo.totalQty})</h2>
+                <button
+                  type="button"
+                  data-action="close-cart"
+                  class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <!-- Cart Items List -->
+              <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
+                ${
+                  cartInfo.items.length === 0
+                    ? `
+                  <div class="text-center py-16">
+                    <div class="text-4xl mb-3">🛒</div>
+                    <p class="text-slate-500 font-medium mb-4">${t('emptyCart')}</p>
+                    <button
+                      type="button"
+                      data-action="close-cart"
+                      class="px-4 py-2 rounded-xl ${theme.bg} text-white text-sm font-semibold cursor-pointer"
+                    >
+                      ${t('startShopping')}
+                    </button>
+                  </div>
+                `
+                    : cartInfo.items
+                        .map(
+                          ({ product, qty, lineTotal }) => `
+                        <div class="p-3 rounded-2xl border border-slate-200 flex gap-3 items-center">
+                          <img
+                            src="${escapeHtml(product.image || PRODUCT_ILLUSTRATIONS.riceCooker)}"
+                            alt=""
+                            class="w-16 h-16 rounded-xl object-cover bg-slate-100 shrink-0"
+                          />
+                          <div class="flex-1 min-w-0">
+                            <div class="font-bold text-sm text-slate-900 truncate">
+                              ${escapeHtml(isMy ? product.nameMy : product.nameEn)}
+                            </div>
+                            <div class="mt-0.5 mb-1.5">
+                              ${
+                                product.codAllowed
+                                  ? `<span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">✓ ${t('codBadgeYes')}</span>`
+                                  : `<span class="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full">⚡ ${t('codBadgeNo')}</span>`
+                              }
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                              <span class="text-xs font-extrabold text-slate-800">${formatMMK(lineTotal)}</span>
+                              <div class="inline-flex items-center gap-1.5 bg-slate-100 rounded-lg p-0.5">
+                                <button
+                                  type="button"
+                                  data-action="cart-qty"
+                                  data-id="${product.id}"
+                                  data-delta="-1"
+                                  class="w-6 h-6 rounded-md bg-white text-slate-700 font-bold text-xs shadow-2xs cursor-pointer"
+                                >
+                                  −
+                                </button>
+                                <span class="px-1.5 text-xs font-bold">${qty}</span>
+                                <button
+                                  type="button"
+                                  data-action="cart-qty"
+                                  data-id="${product.id}"
+                                  data-delta="1"
+                                  ${qty >= product.stock ? 'disabled' : ''}
+                                  class="w-6 h-6 rounded-md bg-white text-slate-700 font-bold text-xs shadow-2xs disabled:opacity-40 cursor-pointer"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            data-action="cart-remove"
+                            data-id="${product.id}"
+                            class="text-slate-400 hover:text-rose-600 p-1.5 text-xs cursor-pointer"
+                            aria-label="Remove"
+                          >
+                            🗑
+                          </button>
+                        </div>
+                      `
+                        )
+                        .join('')
+                }
+              </div>
+
+              <!-- Footer Subtotal & Proceed Button -->
+              ${
+                cartInfo.items.length > 0
+                  ? `
+                <div class="p-4 sm:p-5 border-t border-slate-200 bg-slate-50 space-y-3">
+                  ${
+                    !cartInfo.isCodEligible
+                      ? `
+                    <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                      ⚡ ${t('codDisabledBannerDesc')}
+                    </div>
+                  `
+                      : ''
+                  }
+                  <div class="flex items-center justify-between text-base font-extrabold text-slate-900">
+                    <span>${t('subtotal')}</span>
+                    <span>${formatMMK(cartInfo.subtotal)}</span>
+                  </div>
+                  <button
+                    type="button"
+                    data-action="open-checkout"
+                    class="w-full py-3 rounded-xl ${theme.bg} text-white font-bold text-sm hover:opacity-95 transition shadow-sm cursor-pointer"
+                  >
+                    ${t('proceedCheckout')} →
+                  </button>
+                </div>
+              `
+                  : ''
+              }
+            </div>
+          </div>
+        `;
+      }
+
+      function renderCheckoutModal() {
+        const isMy = state.lang === 'my';
+        const theme = THEME_COLORS[state.branding.themeColor] || THEME_COLORS.blue;
+        const cartInfo = getCartDetails();
+        const form = uiState.checkoutForm;
+
+        // Order Confirmation Receipt Screen
+        if (uiState.lastCompletedOrder) {
+          const ord = uiState.lastCompletedOrder;
+          return `
+            <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-2xs">
+              <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl animate-fade-up">
+                <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mx-auto mb-4">
+                  ✓
+                </div>
+                <h2 class="text-xl font-extrabold text-slate-900 mb-2">${t('orderSuccessTitle')}</h2>
+                <p class="text-sm text-slate-600 leading-relaxed mb-5">${t('orderSuccessMsg')}</p>
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-left text-xs space-y-2 mb-6">
+                  <div class="flex justify-between">
+                    <span class="text-slate-500">${t('orderIdLabel')}:</span>
+                    <span class="font-mono font-bold text-slate-900">${escapeHtml(ord.id)}</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-500">${t('paymentMethod')}:</span>
+                    <span class="font-bold text-slate-900">${escapeHtml(ord.paymentMethod)}</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-500">${t('subtotal')}:</span>
+                    <span class="font-extrabold text-slate-900">${formatMMK(ord.total)}</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  data-action="close-checkout"
+                  class="w-full py-3 rounded-xl ${theme.bg} text-white font-bold text-sm hover:opacity-95 cursor-pointer"
+                >
+                  ${t('continueShopping')}
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        const isQrSelected = form.paymentMethod === 'KBZPay' || form.paymentMethod === 'WavePay';
+        const activeAccount =
+          form.paymentMethod === 'WavePay' ? state.paymentAccounts.wave : state.paymentAccounts.kbz;
+        const qrAccent = form.paymentMethod === 'WavePay' ? '#d97706' : '#0052cc';
+        const shopDisplayName = isMy ? state.branding.shopNameMy : state.branding.shopNameEn;
+
+        return `
+          <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-2xs overflow-y-auto">
+            <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-fade-up my-auto">
+              <!-- Modal Header -->
+              <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h2 class="text-lg font-extrabold text-slate-900">${t('checkoutTitle')}</h2>
+                <button
+                  type="button"
+                  data-action="close-checkout"
+                  class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <!-- Modal Scrollable Content -->
+              <form id="checkout-form" class="flex-1 overflow-y-auto p-5 space-y-5">
+                <!-- 1. Customer Details -->
+                <div class="space-y-3">
+                  <h3 class="text-sm font-bold text-slate-900">${t('customerDetails')}</h3>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 mb-1">${t('fullName')} *</label>
+                      <input
+                        type="text"
+                        data-checkout-input="name"
+                        value="${escapeHtml(form.name)}"
+                        placeholder="${escapeHtml(t('fullNamePh'))}"
+                        required
+                        class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 ${theme.ring}"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 mb-1">${t('phone')} *</label>
+                      <input
+                        type="tel"
+                        data-checkout-input="phone"
+                        value="${escapeHtml(form.phone)}"
+                        placeholder="${escapeHtml(t('phonePh'))}"
+                        required
+                        class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 ${theme.ring}"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">${t('address')} *</label>
+                    <input
+                      type="text"
+                      data-checkout-input="address"
+                      value="${escapeHtml(form.address)}"
+                      placeholder="${escapeHtml(t('addressPh'))}"
+                      required
+                      class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 ${theme.ring}"
+                    />
+                  </div>
+                </div>
+
+                <!-- 2. Smart COD Enforcement Warning Banner -->
+                ${
+                  !cartInfo.isCodEligible
+                    ? `
+                  <div class="p-4 rounded-2xl bg-amber-50 border border-amber-300 space-y-1.5">
+                    <div class="flex items-center gap-2 font-bold text-sm text-amber-900">
+                      <span>⚠️</span>
+                      <span>${t('codDisabledBannerTitle')}</span>
+                    </div>
+                    <p class="text-xs text-amber-800 leading-relaxed">${t('codDisabledBannerDesc')}</p>
+                    <div class="text-xs font-semibold text-amber-950 pt-1">
+                      ${t('nonCodItemsLabel')}
+                      ${cartInfo.nonCodItems
+                        .map((p) => escapeHtml(isMy ? p.nameMy : p.nameEn))
+                        .join(', ')}
+                    </div>
+                  </div>
+                `
+                    : ''
+                }
+
+                <!-- 3. Payment Method Selection -->
+                <div class="space-y-2.5">
+                  <h3 class="text-sm font-bold text-slate-900">${t('paymentMethod')}</h3>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <!-- COD Option -->
+                    <button
+                      type="button"
+                      data-action="select-payment-method"
+                      data-method="COD"
+                      ${!cartInfo.isCodEligible ? 'disabled' : ''}
+                      class="p-3.5 rounded-2xl border-2 text-left transition ${
+                        !cartInfo.isCodEligible
+                          ? 'opacity-45 bg-slate-100 border-slate-200 cursor-not-allowed'
+                          : form.paymentMethod === 'COD'
+                          ? 'border-emerald-600 bg-emerald-50/70 cursor-pointer'
+                          : 'border-slate-200 hover:bg-slate-50 cursor-pointer'
+                      }"
+                    >
+                      <div class="font-bold text-sm text-slate-900">💵 COD</div>
+                      <div class="text-[11px] text-slate-500 mt-0.5">${t('codOptionTitle')}</div>
+                    </button>
+
+                    <!-- KBZPay Option -->
+                    <button
+                      type="button"
+                      data-action="select-payment-method"
+                      data-method="KBZPay"
+                      class="p-3.5 rounded-2xl border-2 text-left transition cursor-pointer ${
+                        form.paymentMethod === 'KBZPay'
+                          ? 'border-blue-600 bg-blue-50/80'
+                          : 'border-slate-200 hover:bg-slate-50'
+                      }"
+                    >
+                      <div class="font-bold text-sm text-blue-700">📱 KBZPay QR</div>
+                      <div class="text-[11px] text-slate-500 mt-0.5">Instant QR Transfer</div>
+                    </button>
+
+                    <!-- WavePay Option -->
+                    <button
+                      type="button"
+                      data-action="select-payment-method"
+                      data-method="WavePay"
+                      class="p-3.5 rounded-2xl border-2 text-left transition cursor-pointer ${
+                        form.paymentMethod === 'WavePay'
+                          ? 'border-amber-500 bg-amber-50/80'
+                          : 'border-slate-200 hover:bg-slate-50'
+                      }"
+                    >
+                      <div class="font-bold text-sm text-amber-700">🌊 WavePay QR</div>
+                      <div class="text-[11px] text-slate-500 mt-0.5">Instant QR Transfer</div>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 4. QR Code & Payment Slip Screenshot Upload Section -->
+                ${
+                  isQrSelected
+                    ? `
+                  <div class="p-4 sm:p-5 rounded-2xl border ${
+                    form.paymentMethod === 'WavePay'
+                      ? 'bg-amber-50/50 border-amber-200'
+                      : 'bg-blue-50/50 border-blue-200'
+                  } space-y-4">
+                    <p class="text-xs font-semibold text-slate-700 text-center">${t('scanQrInstruction')}</p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                      <!-- Generated QR SVG -->
+                      <div class="text-center">
+                        ${generateQrSvg(
+                          `${form.paymentMethod}|${activeAccount.phone}|${cartInfo.subtotal}|${shopDisplayName}`,
+                          qrAccent
+                        )}
+                        <span class="inline-block mt-2 px-3 py-0.5 rounded-full text-xs font-extrabold ${
+                          form.paymentMethod === 'WavePay'
+                            ? 'bg-amber-400 text-slate-950'
+                            : 'bg-blue-600 text-white'
+                        }">
+                          ${form.paymentMethod}
+                        </span>
+                      </div>
+
+                      <!-- Account Details & Copy Phone -->
+                      <div class="bg-white rounded-xl p-3.5 border border-slate-200 space-y-2 text-xs">
+                        <div>
+                          <span class="text-slate-400 block">${isMy ? 'ဆိုင်အမည်' : 'Shop Name'}</span>
+                          <span class="font-bold text-slate-900">${escapeHtml(shopDisplayName)}</span>
+                        </div>
+                        <div>
+                          <span class="text-slate-400 block">${t('accountName')}</span>
+                          <span class="font-bold text-slate-900">${escapeHtml(activeAccount.name)}</span>
+                        </div>
+                        <div>
+                          <span class="text-slate-400 block">${t('accountPhone')}</span>
+                          <div class="flex items-center justify-between gap-2 mt-0.5">
+                            <span class="font-mono font-bold text-sm text-slate-900">${escapeHtml(
+                              activeAccount.phone
+                            )}</span>
+                            <button
+                              type="button"
+                              data-action="copy-phone"
+                              data-phone="${escapeHtml(activeAccount.phone)}"
+                              class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
+                            >
+                              ${t('copyPhone')}
+                            </button>
+                          </div>
+                        </div>
+                        <div class="pt-1.5 border-t border-slate-100">
+                          <span class="text-slate-400 block">${t('transferAmount')}</span>
+                          <span class="text-base font-extrabold text-rose-600">${formatMMK(
+                            cartInfo.subtotal
+                          )}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Payment Slip Screenshot Upload -->
+                    <div class="bg-white rounded-xl p-4 border border-dashed border-slate-300 space-y-3">
+                      <div>
+                        <div class="text-xs font-bold text-slate-900">${t('uploadSlipTitle')} *</div>
+                        <div class="text-[11px] text-slate-500">${t('uploadSlipHint')}</div>
+                      </div>
+
+                      ${
+                        form.slipImage
+                          ? `
+                        <div class="flex flex-col sm:flex-row items-center gap-3">
+                          <img
+                            src="${escapeHtml(form.slipImage)}"
+                            alt="Uploaded Payment Slip"
+                            class="w-28 h-36 object-cover rounded-xl border border-slate-200 shadow-xs"
+                          />
+                          <div class="flex flex-wrap gap-2">
+                            <label class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+                              ${t('changeSlipBtn')}
+                              <input type="file" id="checkout-slip-file" accept="image/*" class="hidden" />
+                            </label>
+                            <button
+                              type="button"
+                              data-action="remove-checkout-slip"
+                              class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold cursor-pointer"
+                            >
+                              ${t('removeSlipBtn')}
+                            </button>
+                          </div>
+                        </div>
+                      `
+                          : `
+                        <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition">
+                          <span>📎 ${t('chooseSlipBtn')}</span>
+                          <input type="file" id="checkout-slip-file" accept="image/*" class="hidden" />
+                        </label>
+                      `
+                      }
+                    </div>
+                  </div>
+                `
+                    : `
+                  <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                    💵 ${t('codOptionDesc')}
+                  </div>
+                `
+                }
+
+                <!-- Order Summary Footer -->
+                <div class="pt-3 border-t border-slate-200 flex items-center justify-between gap-4">
+                  <div>
+                    <div class="text-xs text-slate-500">${t('subtotal')}</div>
+                    <div class="text-lg font-extrabold text-slate-900">${formatMMK(cartInfo.subtotal)}</div>
+                  </div>
+                  <button
+                    type="submit"
+                    class="px-6 py-3 rounded-xl ${theme.bg} text-white font-bold text-sm hover:opacity-95 transition shadow-sm cursor-pointer"
+                  >
+                    ${t('placeOrderBtn')}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderProductEditorModal() {
+        const isNew = uiState.editingProductId === 'new';
+        const prod = isNew
+          ? {
+              id: '',
+              nameMy: '',
+              nameEn: '',
+              category: 'kitchen',
+              price: 50000,
+              stock: 10,
+              codAllowed: true,
+              descMy: '',
+              descEn: '',
+              image: PRODUCT_ILLUSTRATIONS.riceCooker,
+            }
+          : state.products.find((p) => p.id === uiState.editingProductId);
+
+        if (!prod) return '';
+        const theme = THEME_COLORS[state.branding.themeColor] || THEME_COLORS.blue;
+        const cats = I18N[state.lang].categories;
+
+        return `
+          <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-2xs overflow-y-auto">
+            <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl animate-fade-up my-auto">
+              <div class="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
+                <h3 class="text-lg font-bold text-slate-900">
+                  ${isNew ? t('addNewProduct').replace('+ ', '') : t('editProduct')}
+                </h3>
+                <button
+                  type="button"
+                  data-action="close-product-modal"
+                  class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form id="product-editor-form" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">${t('prodNameMy')} *</label>
+                    <input
+                      type="text"
+                      name="nameMy"
+                      value="${escapeHtml(prod.nameMy)}"
+                      required
+                      class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">${t('prodNameEn')} *</label>
+                    <input
+                      type="text"
+                      name="nameEn"
+                      value="${escapeHtml(prod.nameEn)}"
+                      required
+                      class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl"
+                    />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">${t('prodCategory')}</label>
+                    <select name="category" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white">
+                      ${['kitchen', 'cooling', 'audio', 'appliances']
+                        .map(
+                          (c) =>
+                            `<option value="${c}" ${prod.category === c ? 'selected' : ''}>${escapeHtml(
+                              cats[c]
+                            )}</option>`
+                        )
+                        .join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">${t('prodPrice')} *</label>
+                    <input
+                      type="number"
+                      name="price"
+                      min="100"
+                      step="100"
+                      value="${prod.price}"
+                      required
+                      class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">${t('prodStock')} *</label>
+                    <input
+                      type="number"
+                      name="stock"
+                      min="0"
+                      value="${prod.stock}"
+                      required
+                      class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl"
+                    />
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <input
+                    type="checkbox"
+                    id="prod-cod-checkbox"
+                    name="codAllowed"
+                    ${prod.codAllowed ? 'checked' : ''}
+                    class="w-4 h-4 rounded text-blue-600"
+                  />
+                  <label for="prod-cod-checkbox" class="text-xs font-bold text-slate-800 cursor-pointer">
+                    ${t('prodCodAllowed')}
+                  </label>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">${t('prodDescMy')}</label>
+                    <textarea
+                      name="descMy"
+                      rows="2"
+                      class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl"
+                    >${escapeHtml(prod.descMy)}</textarea>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">${t('prodDescEn')}</label>
+                    <textarea
+                      name="descEn"
+                      rows="2"
+                      class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl"
+                    >${escapeHtml(prod.descEn)}</textarea>
+                  </div>
+                </div>
+
+                <!-- Product Image Upload or URL -->
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                  <label class="block text-xs font-bold text-slate-700">${t('prodImageUpload')}</label>
+                  <div class="flex items-center gap-3">
+                    <img
+                      id="product-editor-preview"
+                      src="${escapeHtml(prod.image)}"
+                      alt="Preview"
+                      class="w-16 h-16 rounded-xl object-cover border border-slate-200 bg-white shrink-0"
+                    />
+                    <div class="flex-1 space-y-2">
+                      <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold cursor-pointer">
+                        <span>📷 Upload Image</span>
+                        <input type="file" id="product-editor-file" accept="image/*" class="hidden" />
+                      </label>
+                      <input
+                        type="text"
+                        id="product-editor-url"
+                        name="image"
+                        value="${escapeHtml(prod.image)}"
+                        placeholder="https://... or SVG data URI"
+                        class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    data-action="close-product-modal"
+                    class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
+                  >
+                    ${t('cancel')}
+                  </button>
+                  <button
+                    type="submit"
+                    class="px-5 py-2 rounded-xl ${theme.bg} text-white text-xs font-bold hover:opacity-95 cursor-pointer"
+                  >
+                    ✓ ${t('saveProduct')}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderSlipInspectModal() {
+        const ord = state.orders.find((o) => o.id === uiState.inspectSlipOrderId);
+        if (!ord) return '';
+
+        return `
+          <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/75 backdrop-blur-xs">
+            <div class="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl animate-fade-up space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-bold text-slate-900 text-base">${escapeHtml(ord.id)} • ${escapeHtml(
+          ord.paymentMethod
+        )}</h3>
+                  <p class="text-xs text-slate-500">${escapeHtml(ord.customerName)} (${formatMMK(
+          ord.total
+        )})</p>
+                </div>
+                <button
+                  type="button"
+                  data-action="close-slip-modal"
+                  class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div class="bg-slate-100 rounded-2xl p-2 flex items-center justify-center max-h-[65vh] overflow-auto">
+                <img
+                  src="${escapeHtml(ord.slipImage)}"
+                  alt="Payment Slip Full View"
+                  class="max-h-[60vh] w-auto rounded-xl object-contain shadow-sm"
+                />
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                <span class="px-3 py-1 rounded-full text-xs font-bold ${
+                  ord.verified ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                }">
+                  ${ord.verified ? `✓ ${t('verifiedStatus')}` : `⏳ ${t('pendingStatus')}`}
+                </span>
+                <button
+                  type="button"
+                  data-action="toggle-order-verified"
+                  data-id="${ord.id}"
+                  class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                >
+                  ${t('toggleVerifyBtn')}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderResetConfirmModal() {
+        return `
+          <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-2xs">
+            <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl animate-fade-up">
+              <h3 class="text-base font-bold text-slate-900 mb-2">${t('resetConfirmTitle')}</h3>
+              <p class="text-xs text-slate-600 leading-relaxed mb-5">${t('resetConfirmDesc')}</p>
+              <div class="flex justify-end gap-2">
+                <button
+                  type="button"
+                  data-action="close-reset-modal"
+                  class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
+                >
+                  ${t('cancel')}
+                </button>
+                <button
+                  type="button"
+                  data-action="confirm-reset-default"
+                  class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+                >
+                  ${t('confirmYes')}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // =========================================================================
+      // 14. MAIN RENDER ORCHESTRATOR
+      // =========================================================================
+      function render() {
+        const appEl = document.getElementById('app');
+        const modalRoot = document.getElementById('modal-root');
+        if (!appEl || !modalRoot) return;
+
+        // Preserve focus & cursor position on search inputs during live typing
+        const activeId = document.activeElement ? document.activeElement.id : null;
+        const selectionStart =
+          document.activeElement && typeof document.activeElement.selectionStart === 'number'
+            ? document.activeElement.selectionStart
+            : null;
+
+        const footerHtml = `
+          <footer class="bg-white border-t border-slate-200 mt-auto">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+              <div class="font-semibold text-slate-700">
+                © 2026 ${escapeHtml(state.branding.shopNameMy)} (${escapeHtml(state.branding.shopNameEn)})
+              </div>
+              <div>
+                KBZPay • WavePay • Cash on Delivery (COD)
+              </div>
+            </div>
+          </footer>
+        `;
+
+        if (state.viewMode === 'admin') {
+          appEl.innerHTML = `${renderHeader()}${renderAdminDashboard()}${footerHtml}`;
+        } else {
+          appEl.innerHTML = `${renderHeader()}${renderPromoSlider()}${renderFilterBar()}${renderProductGrid()}${footerHtml}`;
+        }
+
+        modalRoot.innerHTML = renderModals();
+
+        if (activeId && (activeId === 'desktop-search-input' || activeId === 'mobile-search-input')) {
+          const el = document.getElementById(activeId);
+          if (el) {
+            el.focus();
+            if (selectionStart !== null) {
+              el.setSelectionRange(selectionStart, selectionStart);
+            }
+          }
+        }
+      }
+
+      // =========================================================================
+      // 15. EVENT DELEGATION (CLICKS, INPUTS, FILE UPLOADS, FORM SUBMISSIONS)
+      // =========================================================================
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+
+        switch (action) {
+          case 'go-home':
+            state.viewMode = 'customer';
+            saveState();
+            render();
+            break;
+
+          case 'set-lang':
+            state.lang = btn.dataset.lang === 'en' ? 'en' : 'my';
+            saveState();
+            render();
+            break;
+
+          case 'toggle-view-mode':
+            state.viewMode = state.viewMode === 'admin' ? 'customer' : 'admin';
+            saveState();
+            render();
+            break;
+
+          case 'clear-search':
+            uiState.searchQuery = '';
+            render();
+            break;
+
+          case 'promo-goto':
+            uiState.promoIndex = Number(btn.dataset.index) || 0;
+            render();
+            break;
+
+          case 'promo-prev':
+            uiState.promoIndex =
+              (uiState.promoIndex - 1 + state.promos.length) % Math.max(1, state.promos.length);
+            render();
+            break;
+
+          case 'promo-next':
+            uiState.promoIndex = (uiState.promoIndex + 1) % Math.max(1, state.promos.length);
+            render();
+            break;
+
+          case 'select-category':
+            uiState.selectedCategory = btn.dataset.category || 'all';
+            render();
+            break;
+
+          case 'select-cod-filter':
+            uiState.codFilter = btn.dataset.cod || 'all';
+            render();
+            break;
+
+          case 'reset-filters':
+            uiState.searchQuery = '';
+            uiState.selectedCategory = 'all';
+            uiState.codFilter = 'all';
+            render();
+            break;
+
+          case 'add-to-cart':
+            addToCart(btn.dataset.id);
+            break;
+
+          case 'open-cart':
+            uiState.cartOpen = true;
+            render();
+            break;
+
+          case 'close-cart':
+            uiState.cartOpen = false;
+            render();
+            break;
+
+          case 'cart-qty':
+            updateCartQty(btn.dataset.id, Number(btn.dataset.delta));
+            break;
+
+          case 'cart-remove':
+            removeCartItem(btn.dataset.id);
+            break;
+
+          case 'open-checkout':
+            openCheckout();
+            break;
+
+          case 'close-checkout':
+            uiState.checkoutOpen = false;
+            uiState.lastCompletedOrder = null;
+            render();
+            break;
+
+          case 'select-payment-method': {
+            const method = btn.dataset.method;
+            const cartInfo = getCartDetails();
+            if (method === 'COD' && !cartInfo.isCodEligible) return;
+            uiState.checkoutForm.paymentMethod = method;
+            render();
+            break;
+          }
+
+          case 'copy-phone':
+            copyToClipboard(btn.dataset.phone || '');
+            break;
+
+          case 'remove-checkout-slip':
+            uiState.checkoutForm.slipImage = '';
+            render();
+            break;
+
+          // Admin Actions
+          case 'admin-tab':
+            state.adminTab = btn.dataset.tab || 'products';
+            saveState();
+            render();
+            break;
+
+          case 'admin-stock-delta': {
+            const prod = state.products.find((p) => p.id === btn.dataset.id);
+            if (prod) {
+              prod.stock = Math.max(0, prod.stock + Number(btn.dataset.delta));
+              saveState();
+              render();
+            }
+            break;
+          }
+
+          case 'admin-toggle-cod': {
+            const prod = state.products.find((p) => p.id === btn.dataset.id);
+            if (prod) {
+              prod.codAllowed = !prod.codAllowed;
+              saveState();
+              render();
+            }
+            break;
+          }
+
+          case 'admin-delete-product': {
+            const id = btn.dataset.id;
+            state.products = state.products.filter((p) => p.id !== id);
+            state.cart = state.cart.filter((c) => c.productId !== id);
+            saveState();
+            render();
+            showToast(state.lang === 'my' ? 'ပစ္စည်းကို ဖျက်ပြီးပါပြီ' : 'Product deleted', 'success');
+            break;
+          }
+
+          case 'open-product-modal':
+            uiState.editingProductId = btn.dataset.id;
+            render();
+            break;
+
+          case 'close-product-modal':
+            uiState.editingProductId = null;
+            render();
+            break;
+
+          case 'inspect-slip':
+            uiState.inspectSlipOrderId = btn.dataset.id;
+            render();
+            break;
+
+          case 'close-slip-modal':
+            uiState.inspectSlipOrderId = null;
+            render();
+            break;
+
+          case 'toggle-order-verified': {
+            const ord = state.orders.find((o) => o.id === btn.dataset.id);
+            if (ord) {
+              ord.verified = !ord.verified;
+              saveState();
+              render();
+              showToast(
+                ord.verified ? t('verifiedStatus') : t('pendingStatus'),
+                'success'
+              );
+            }
+            break;
+          }
+
+          case 'branding-logo-mode':
+            state.branding.logoMode = btn.dataset.mode === 'image' ? 'image' : 'icon';
+            saveState();
+            render();
+            break;
+
+          case 'branding-icon':
+            state.branding.iconKey = btn.dataset.icon || 'bolt';
+            saveState();
+            render();
+            break;
+
+          case 'branding-color':
+            state.branding.themeColor = btn.dataset.color || 'blue';
+            saveState();
+            render();
+            break;
+
+          case 'add-promo-slide':
+            state.promos.push({
+              id: 'promo-' + Date.now(),
+              badgeMy: 'ပရိုမိုးရှင်းအသစ်',
+              badgeEn: 'NEW PROMO',
+              titleMy: 'အထူးဈေးနှုန်းဖြင့် ဝယ်ယူရရှိနိုင်ပါပြီ',
+              titleEn: 'Special Deals Available Now at ElectroWorld',
+              subtitleMy: 'KBZPay / WavePay သို့မဟုတ် COD ဖြင့် မှာယူပါ။',
+              subtitleEn: 'Order online with fast delivery across Myanmar.',
+              gradient: 'from-indigo-600 via-purple-600 to-pink-600',
+            });
+            saveState();
+            render();
+            break;
+
+          case 'delete-promo-slide': {
+            const idx = Number(btn.dataset.index);
+            if (state.promos.length > 1) {
+              state.promos.splice(idx, 1);
+              uiState.promoIndex = 0;
+              saveState();
+              render();
+            }
+            break;
+          }
+
+          case 'open-reset-modal':
+            uiState.resetModalOpen = true;
+            render();
+            break;
+
+          case 'close-reset-modal':
+            uiState.resetModalOpen = false;
+            render();
+            break;
+
+          case 'confirm-reset-default':
+            localStorage.removeItem(STORAGE_KEY);
+            state = getDefaultState();
+            uiState.resetModalOpen = false;
+            uiState.promoIndex = 0;
+            saveState();
+            render();
+            showToast(
+              state.lang === 'my' ? 'မူလဒေတာများ ပြန်လည်သတ်မှတ်ပြီးပါပြီ' : 'Store reset to default data',
+              'success'
+            );
+            break;
+        }
+      });
+
+      // Live Input Listeners (Search, Checkout Fields, Promo Slides)
+      document.addEventListener('input', (e) => {
+        const target = e.target;
+        if (target.id === 'desktop-search-input' || target.id === 'mobile-search-input') {
+          uiState.searchQuery = target.value;
+          render();
+          return;
+        }
+
+        if (target.dataset.checkoutInput) {
+          uiState.checkoutForm[target.dataset.checkoutInput] = target.value;
+          return;
+        }
+
+        if (target.dataset.promoField) {
+          const idx = Number(target.dataset.index);
+          const field = target.dataset.promoField;
+          if (state.promos[idx]) {
+            state.promos[idx][field] = target.value;
+            saveState();
+          }
+          return;
+        }
+
+        if (target.id === 'product-editor-url') {
+          const preview = document.getElementById('product-editor-preview');
+          if (preview && target.value) {
+            preview.src = target.value;
+          }
+        }
+      });
+
+      // File Upload Handler (Checkout Slip, Product Image, Shop Logo)
+      document.addEventListener('change', async (e) => {
+        const target = e.target;
+        if (target.type !== 'file' || !target.files || !target.files[0]) return;
+        const file = target.files[0];
+
+        try {
+          if (target.id === 'checkout-slip-file') {
+            const compressed = await compressImageFile(file, 720, 960, 0.78);
+            uiState.checkoutForm.slipImage = compressed;
+            render();
+            showToast(
+              state.lang === 'my' ? 'ငွေလွှဲပြေစာ ပုံတင်ပြီးပါပြီ' : 'Payment slip attached',
+              'success'
+            );
+          } else if (target.id === 'product-editor-file') {
+            const compressed = await compressImageFile(file, 540, 420, 0.8);
+            const urlInput = document.getElementById('product-editor-url');
+            const previewImg = document.getElementById('product-editor-preview');
+            if (urlInput) urlInput.value = compressed;
+            if (previewImg) previewImg.src = compressed;
+          } else if (target.id === 'branding-logo-file') {
+            const compressed = await compressImageFile(file, 200, 200, 0.85);
+            state.branding.customLogoUrl = compressed;
+            state.branding.logoMode = 'image';
+            saveState();
+            render();
+            showToast(
+              state.lang === 'my' ? 'ဆိုင် Logo ပုံ ပြောင်းလဲပြီးပါပြီ' : 'Custom shop logo updated',
+              'success'
+            );
+          }
+        } catch (err) {
+          showToast(
+            state.lang === 'my' ? 'ပုံဖတ်ရာတွင် အမှားရှိနေပါသည်' : 'Could not process image file',
+            'error'
+          );
+        }
+      });
+
+      // Form Submit Handler (Checkout, Product Add/Edit, Branding, QR Settings)
+      document.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const form = e.target;
+
+        // 1. Checkout Submission
+        if (form.id === 'checkout-form') {
+          const cf = uiState.checkoutForm;
+          const cartInfo = getCartDetails();
+          if (cartInfo.items.length === 0) return;
+
+          if (!cf.name.trim() || !cf.phone.trim() || !cf.address.trim()) {
+            showToast(t('fillCustomerWarn'), 'error');
+            return;
+          }
+
+          // Re-verify Smart COD rule
+          if (!cartInfo.isCodEligible && cf.paymentMethod === 'COD') {
+            cf.paymentMethod = 'KBZPay';
+            render();
+            showToast(t('codDisabledBannerTitle'), 'error');
+            return;
+          }
+
+          // Validate Payment Slip for KBZPay / WavePay
+          if ((cf.paymentMethod === 'KBZPay' || cf.paymentMethod === 'WavePay') && !cf.slipImage) {
+            showToast(t('slipRequiredWarn'), 'error');
+            return;
+          }
+
+          // Deduct stock quantities
+          cartInfo.items.forEach(({ product, qty }) => {
+            const p = state.products.find((item) => item.id === product.id);
+            if (p) p.stock = Math.max(0, p.stock - qty);
+          });
+
+          const newOrder = {
+            id: 'EW-2026-' + Math.floor(1000 + Math.random() * 9000),
+            createdAt: new Date().toLocaleString('en-US', {
+              year: 'numeric',
+              month: 'short',
+              day: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+            customerName: cf.name.trim(),
+            phone: cf.phone.trim(),
+            address: cf.address.trim(),
+            items: cartInfo.items.map(({ product, qty }) => ({
+              productId: product.id,
+              nameMy: product.nameMy,
+              nameEn: product.nameEn,
+              price: product.price,
+              qty,
+              codAllowed: product.codAllowed,
+            })),
+            total: cartInfo.subtotal,
+            paymentMethod: cf.paymentMethod,
+            slipImage: cf.paymentMethod === 'COD' ? '' : cf.slipImage,
+            verified: false,
+          };
+
+          state.orders.unshift(newOrder);
+          state.cart = [];
+          uiState.lastCompletedOrder = newOrder;
+          uiState.checkoutForm.slipImage = '';
+          saveState();
+          render();
+          return;
+        }
+
+        // 2. Product Add / Edit Submission
+        if (form.id === 'product-editor-form') {
+          const fd = new FormData(form);
+          const payload = {
+            nameMy: String(fd.get('nameMy') || '').trim(),
+            nameEn: String(fd.get('nameEn') || '').trim(),
+            category: String(fd.get('category') || 'kitchen'),
+            price: Math.max(0, Number(fd.get('price')) || 0),
+            stock: Math.max(0, Number(fd.get('stock')) || 0),
+            codAllowed: form.querySelector('[name="codAllowed"]').checked,
+            descMy: String(fd.get('descMy') || '').trim(),
+            descEn: String(fd.get('descEn') || '').trim(),
+            image: String(fd.get('image') || '').trim() || PRODUCT_ILLUSTRATIONS.riceCooker,
+          };
+
+          if (uiState.editingProductId === 'new') {
+            state.products.unshift({
+              id: 'prod-' + Date.now(),
+              ...payload,
+            });
+          } else {
+            const idx = state.products.findIndex((p) => p.id === uiState.editingProductId);
+            if (idx !== -1) {
+              state.products[idx] = { ...state.products[idx], ...payload };
+            }
+          }
+
+          uiState.editingProductId = null;
+          saveState();
+          render();
+          showToast(
+            state.lang === 'my' ? 'ပစ္စည်းအချက်အလက် သိမ်းဆည်းပြီးပါပြီ' : 'Product saved successfully',
+            'success'
+          );
+          return;
+        }
+
+        // 3. Shop Branding Submission
+        if (form.id === 'branding-form') {
+          const fd = new FormData(form);
+          state.branding.shopNameMy = String(fd.get('shopNameMy') || '').trim() || 'လျှပ်စစ်ကမ္ဘာ';
+          state.branding.shopNameEn = String(fd.get('shopNameEn') || '').trim() || 'ElectroWorld';
+          saveState();
+          render();
+          showToast(
+            state.lang === 'my' ? 'ဆိုင်အချက်အလက် သိမ်းဆည်းပြီးပါပြီ' : 'Shop branding saved',
+            'success'
+          );
+          return;
+        }
+
+        // 4. QR Account Settings Submission
+        if (form.id === 'qr-settings-form') {
+          const fd = new FormData(form);
+          state.paymentAccounts.kbz = {
+            name: String(fd.get('kbzName') || '').trim(),
+            phone: String(fd.get('kbzPhone') || '').trim(),
+          };
+          state.paymentAccounts.wave = {
+            name: String(fd.get('waveName') || '').trim(),
+            phone: String(fd.get('wavePhone') || '').trim(),
+          };
+          saveState();
+          render();
+          showToast(
+            state.lang === 'my' ? 'QR အကောင့် အချက်အလက် သိမ်းဆည်းပြီးပါပြီ' : 'QR account settings saved',
+            'success'
+          );
+        }
+      });
+
+      // Initial Boot
+      render();
+    })();
+  </script>
+</body>
+</html>
